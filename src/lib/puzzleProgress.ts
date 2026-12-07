@@ -1,4 +1,4 @@
-import { PuzzleProgress, PuzzleProgressDeserialized, SerializedSlab, isOfficialPuzzleId } from './puzzles'
+import { OFFICIAL_PUZZLES, PuzzleProgress, PuzzleProgressDeserialized, SerializedSlab, isOfficialPuzzleId } from './puzzles'
 import { SlabData } from '../components/Slab'
 import { serializeSlab, deserializeSlab } from '../components/Slab'
 
@@ -63,6 +63,23 @@ function writeStore(store: ProgressStore): void {
 
 export function clearAllProgress(): void {
   localStorage.removeItem(STORAGE_KEY)
+}
+
+/**
+ * The number of the next official puzzle to play after puzzle #`after`: the
+ * first one after it (wrapping around to #1) that is neither solved nor
+ * failed. With no `after`, searches from #1. Null when there is none.
+ */
+export function nextPlayablePuzzleNumber(after = 0): number | null {
+  const store = readStore()
+  const n = OFFICIAL_PUZZLES.length
+  for (let step = 1; step <= n; step++) {
+    const index = (after + step - 1) % n
+    if (index + 1 === after) continue
+    const progress = store[OFFICIAL_PUZZLES[index].id]
+    if ((progress?.trophies ?? 0) < 1 && failedAt(progress) === null) return index + 1
+  }
+  return null
 }
 
 export class PuzzleProgressService {

@@ -3,8 +3,8 @@ import { FiGrid, FiPlus, FiPlay, FiBookOpen, FiFolder } from 'react-icons/fi';
 import { Link } from 'react-router';
 import AppHeader from './AppHeader';
 import { analytics } from '../utils/analytics';
-import { OFFICIAL_PUZZLES, Puzzle, getOfficialPuzzleNumber } from '../lib/puzzles';
-import { daysUntilReset, puzzleProgressService } from '../lib/puzzleProgress';
+import { OFFICIAL_PUZZLES, Puzzle, getOfficialPuzzleByNumber, getOfficialPuzzleNumber } from '../lib/puzzles';
+import { daysUntilReset, nextPlayablePuzzleNumber, puzzleProgressService } from '../lib/puzzleProgress';
 import DifficultyIndicator from './DifficultyIndicator';
 import { useNavigation } from '../utils/navigation';
 import { DebugLogDisplay } from './DebugLog';
@@ -25,10 +25,10 @@ interface NextPuzzle {
 // failed ones are left, the one that resets soonest; once everything is
 // solved, #1 again.
 function findNextPuzzle(): NextPuzzle {
+  const playable = nextPlayablePuzzleNumber();
+  if (playable !== null) return { puzzle: getOfficialPuzzleByNumber(playable)!, resetInDays: null };
   const progress = new Map(puzzleProgressService.getAllProgressNow().map(p => [p.puzzle_id, p]));
   const unsolved = OFFICIAL_PUZZLES.filter(p => (progress.get(p.id)?.trophies ?? 0) < 1);
-  const playable = unsolved.find(p => daysUntilReset(progress.get(p.id)) === null);
-  if (playable) return { puzzle: playable, resetInDays: null };
   if (unsolved.length > 0) {
     const [soonest] = unsolved
       .map(p => ({ puzzle: p, resetInDays: daysUntilReset(progress.get(p.id)) }))

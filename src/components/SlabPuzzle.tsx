@@ -16,9 +16,9 @@ import DifficultyIndicator from './DifficultyIndicator';
 import ScrollButton from './ScrollButton';
 import VictoryOverlay from './VictoryOverlay';
 import { useNavigation } from '../utils/navigation';
-import { getOfficialPuzzleNumber, getOfficialPuzzleByNumber } from '../lib/puzzles';
+import { getOfficialPuzzleNumber } from '../lib/puzzles';
 import { shareOrigin } from '../lib/puzzleLink';
-import { daysUntilReset, FAILED_RESET_DAYS, puzzleProgressService } from '../lib/puzzleProgress';
+import { daysUntilReset, FAILED_RESET_DAYS, nextPlayablePuzzleNumber, puzzleProgressService } from '../lib/puzzleProgress';
 import { ShareButton } from './ShareButton';
 
 
@@ -103,7 +103,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
   }, []);
 
   const checkNextPuzzleAvailability = React.useCallback(async () => {
-    setHasNextPuzzle(puzzleNumber !== null && getOfficialPuzzleByNumber(puzzleNumber + 1) !== undefined);
+    setHasNextPuzzle(puzzleNumber !== null && nextPlayablePuzzleNumber(puzzleNumber) !== null);
   }, [puzzleNumber]);
 
   // Track previous hasWon value to detect transitions (false -> true = new win)
@@ -458,8 +458,10 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
 
   const handleVictoryNextPuzzle = async () => {
     setShowVictoryOverlay(false);
-    if (puzzleNumber !== null && getOfficialPuzzleByNumber(puzzleNumber + 1)) {
-      goToPuzzleNumber(puzzleNumber + 1);
+    // The next unsolved, unfailed puzzle (checked now, so this one's result counts).
+    const next = puzzleNumber !== null ? nextPlayablePuzzleNumber(puzzleNumber) : null;
+    if (next !== null) {
+      goToPuzzleNumber(next);
     } else {
       goToArchive();
     }
