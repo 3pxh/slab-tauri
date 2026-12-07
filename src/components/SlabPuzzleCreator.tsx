@@ -12,7 +12,7 @@ import { createPuzzleLink } from '../lib/puzzleLink';
 import { addMyPuzzle } from '../lib/myPuzzles';
 import { FULL_GUESS_POOL, MIN_GUESS_POOL, guessBatchSizes } from '../lib/guessBatches';
 import SlabMaker from './SlabMaker';
-import SlabComponent, { SlabData, COLORS, areSlabsEqual, createSlab, serializeSlab, deserializeSlab } from './Slab';
+import SlabComponent, { SlabData, COLORS, createSlab, serializeSlab, deserializeSlab } from './Slab';
 import { deepCopy, sharePuzzleLink } from '../utils';
 import { executeCodeSafely } from '../utils/sandbox';
 import { ShareButton } from './ShareButton';
@@ -83,6 +83,20 @@ type Verdict = boolean | { error: string };
 let nextEntryId = 1;
 const entry = (slab: SlabData, role: Role = 'none'): Entry => ({ id: nextEntryId++, slab: deepCopy(slab), role });
 const slabKey = (slab: SlabData) => JSON.stringify(serializeSlab(slab));
+
+// What a slab looks like: its pieces and their colors, ignoring the internal
+// group numbers (the same slab can be stored with different ones). Used to
+// avoid adding duplicates.
+function lookKey(slab: SlabData): string {
+  const order = new Map<number, number>();
+  const cells: number[] = [];
+  for (const row of slab.cells) for (const cell of row) {
+    if (!order.has(cell.groupId)) order.set(cell.groupId, order.size);
+    cells.push(order.get(cell.groupId)!);
+  }
+  const colors = [...order.keys()].map(id => slab.groups[id]?.color ?? 0);
+  return `${cells.join(',')}|${colors.join(',')}`;
+}
 
 // TEMPORARY: the builder opens prefilled with Paprika so the interface can be
 // tried end to end. Remove (or set to null) to open blank.
@@ -255,7 +269,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
   const verdictOf = (slab: SlabData) => verdicts.get(slabKey(slab));
 
   const addSlab = (slab: SlabData) => {
-    setEntries(prev => (prev.some(e => areSlabsEqual(e.slab, slab)) ? prev : [entry(slab), ...prev]));
+    setEntries(prev => (prev.some(e => lookKey(e.slab) === lookKey(slab)) ? prev : [entry(slab), ...prev]));
   };
 
   // Add test slabs, aiming for an even split of ★ and ✕ under the current rule.
@@ -266,20 +280,23 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
     if (poolVerdictsRef.current.code !== code) poolVerdictsRef.current = { code, verdicts: new Map() };
     const cache = poolVerdictsRef.current.verdicts;
     const used = poolUsedRef.current;
+    const seen = new Set(entries.map(e => lookKey(e.slab)));
     const starIdx: number[] = [];
     const xIdx: number[] = [];
     for (let i = 0; i < TEST_SLAB_POOL.length; i++) {
       if (starIdx.length >= TEST_SLABS_PER_KIND && xIdx.length >= TEST_SLABS_PER_KIND) break;
       if (used.has(i)) continue;
-      if (entries.some(e => areSlabsEqual(e.slab, TEST_SLAB_POOL[i]))) { used.add(i); continue; }
+      // Skip slabs that look like one already in the builder or already picked.
+      const key = lookKey(TEST_SLAB_POOL[i]);
+      if (seen.has(key)) { used.add(i); continue; }
       if (!cache.has(i)) {
         const r = await executeCodeSafely(code, TEST_SLAB_POOL[i]);
         if (codeRef.current !== code) { setIsFindingTests(false); return; }
         cache.set(i, r.success ? r.result === true : null);
       }
       const v = cache.get(i);
-      if (v === true && starIdx.length < TEST_SLABS_PER_KIND) starIdx.push(i);
-      if (v === false && xIdx.length < TEST_SLABS_PER_KIND) xIdx.push(i);
+      if (v === true && starIdx.length < TEST_SLABS_PER_KIND) { starIdx.push(i); seen.add(key); }
+      if (v === false && xIdx.length < TEST_SLABS_PER_KIND) { xIdx.push(i); seen.add(key); }
     }
     // Alternate ★ and ✕ so the new slabs read as a mix.
     const picked: number[] = [];
@@ -290,7 +307,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
     picked.forEach(i => used.add(i));
     // New test slabs go first, so they're at the top of Unused.
     setEntries(prev => [
-      ...picked.filter(i => !prev.some(e => areSlabsEqual(e.slab, TEST_SLAB_POOL[i]))).map(i => entry(TEST_SLAB_POOL[i])),
+      ...picked.filter(i => !prev.some(e => lookKey(e.slab) === lookKey(TEST_SLAB_POOL[i]))).map(i => entry(TEST_SLAB_POOL[i])),
       ...prev,
     ]);
     if (picked.length === 0) {
