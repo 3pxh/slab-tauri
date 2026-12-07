@@ -1,17 +1,45 @@
-// Puzzles this device has created. A puzzle *is* its link, so this is just a
-// local list of links for the creator's convenience; removing an entry here
-// does not (and cannot) unshare a link someone already has.
+// Puzzles this device has made: drafts saved from the builder, and the share
+// links made from them. A published puzzle *is* its link, so removing an entry
+// here does not (and cannot) unshare a link someone already has.
+import type { SerializedSlab } from './puzzles';
 
 const STORAGE_KEY = 'slab.myPuzzles.v1';
+
+export type SlabRole = 'none' | 'example' | 'guess';
+
+/** Everything the builder needs to reopen a puzzle, including unused slabs. */
+export interface SavedDraft {
+  name: string;
+  description: string;
+  code: string;
+  difficulty: number;
+  colors?: string[];
+  slabs: { slab: SerializedSlab; role: SlabRole }[];
+}
 
 export interface MyPuzzle {
   id: string;
   name: string;
   difficulty: number;
-  url: string;
+  /** The share link, once one has been made. Drafts have none. */
+  url?: string;
   shownCount: number;
   hiddenCount: number;
   created_at: string;
+  updated_at?: string;
+  /** Builder state. Entries saved before drafts existed only have a url. */
+  draft?: SavedDraft;
+  /** Identifies the content the link was made from (see the builder). */
+  linkedKey?: string;
+  /** Saved changes that the link doesn't include yet. */
+  linkStale?: boolean;
+}
+
+export type MyPuzzleStatus = 'draft' | 'linked' | 'stale';
+
+export function puzzleStatus(p: MyPuzzle): MyPuzzleStatus {
+  if (!p.url) return 'draft';
+  return p.linkStale ? 'stale' : 'linked';
 }
 
 export function getMyPuzzles(): MyPuzzle[] {
@@ -23,7 +51,12 @@ export function getMyPuzzles(): MyPuzzle[] {
   }
 }
 
-export function addMyPuzzle(puzzle: MyPuzzle): void {
+export function getMyPuzzle(id: string): MyPuzzle | undefined {
+  return getMyPuzzles().find(p => p.id === id);
+}
+
+/** Adds or replaces an entry and moves it to the top of the list. */
+export function saveMyPuzzle(puzzle: MyPuzzle): void {
   const rest = getMyPuzzles().filter(p => p.id !== puzzle.id);
   localStorage.setItem(STORAGE_KEY, JSON.stringify([puzzle, ...rest]));
 }
@@ -34,4 +67,10 @@ export function removeMyPuzzle(id: string): void {
 
 export function clearMyPuzzles(): void {
   localStorage.removeItem(STORAGE_KEY);
+}
+
+export function newMyPuzzleId(): string {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }

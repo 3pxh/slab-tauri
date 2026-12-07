@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { FiPlay, FiX } from 'react-icons/fi';
+import { FiEdit2, FiPlay, FiTrash2 } from 'react-icons/fi';
 import AppHeader from './AppHeader';
 import { useNavigate } from 'react-router';
-import { getMyPuzzles, removeMyPuzzle, MyPuzzle } from '../lib/myPuzzles';
+import { getMyPuzzles, removeMyPuzzle, puzzleStatus, MyPuzzle } from '../lib/myPuzzles';
 import { sharePuzzleLink } from '../utils';
 import { ShareButton } from './ShareButton';
 import DifficultyIndicator from './DifficultyIndicator';
@@ -11,15 +11,21 @@ interface PuzzlesListProps {
   onHome: () => void;
 }
 
-// Puzzles created on this device. Each one is just its share link.
+const STATUS = {
+  draft: { label: 'Draft', className: 'bg-amber-100 text-amber-800' },
+  linked: { label: 'Linked', className: 'bg-green-100 text-green-800' },
+  stale: { label: 'Link out of date', className: 'bg-orange-100 text-orange-800' },
+} as const;
+
+// Puzzles made on this device: drafts, and the links made from them.
 const PuzzlesList: React.FC<PuzzlesListProps> = ({ onHome }) => {
   const navigate = useNavigate();
   const [puzzles, setPuzzles] = useState<MyPuzzle[]>(() => getMyPuzzles());
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
-  const handlePlay = (puzzle: MyPuzzle) => {
-    const url = new URL(puzzle.url);
-    navigate(url.pathname + url.hash);
+  const play = (url: string) => {
+    const u = new URL(url);
+    navigate(u.pathname + u.hash);
   };
 
   const handleRemove = (id: string) => {
@@ -41,82 +47,80 @@ const PuzzlesList: React.FC<PuzzlesListProps> = ({ onHome }) => {
         </button>
       </div>
 
-      <div>
-        <p className="text-sm text-gray-500 mb-4">
-          Puzzles you've made on this device. Each puzzle lives entirely in its link, so anyone
-          you share it with can play it. Removing one here only removes it from this list.
-        </p>
-        {puzzles.length === 0 ? (
-          <div className="text-center py-10 rounded-xl border-2 border-dashed border-gray-200">
-            <div className="text-gray-700 font-medium mb-1">No puzzles yet</div>
-            <div className="text-sm text-gray-500">Puzzles you make will show up here.</div>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {puzzles.map((puzzle) => (
-              <div
-                key={puzzle.id}
-                className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex-1 min-w-0">
+      <p className="text-sm text-gray-500 mb-4">
+        Puzzles you've made on this device. Drafts stay here until you create a link. A link holds the whole puzzle,
+        so removing one here doesn't stop people you've shared it with from playing.
+      </p>
+
+      {puzzles.length === 0 ? (
+        <div className="text-center py-10 rounded-xl border-2 border-dashed border-gray-200">
+          <div className="text-gray-700 font-medium mb-1">No puzzles yet</div>
+          <div className="text-sm text-gray-500">Puzzles you make will show up here.</div>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {puzzles.map(puzzle => {
+            const status = STATUS[puzzleStatus(puzzle)];
+            const when = puzzle.updated_at ?? puzzle.created_at;
+            return (
+              <div key={puzzle.id} className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <button className="flex-1 min-w-0 text-left" onClick={() => navigate(`/create?edit=${encodeURIComponent(puzzle.id)}`)}>
                     <h3 className="font-semibold text-gray-900 truncate">{puzzle.name}</h3>
-                    <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
+                    <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-bold ${status.className}`}>{status.label}</span>
+                    <div className="flex items-center gap-3 mt-2 text-sm text-gray-600">
                       <DifficultyIndicator difficulty={puzzle.difficulty} size="small" showTooltip={true} />
-                      <span>Created {new Date(puzzle.created_at).toLocaleDateString()}</span>
+                      <span>{puzzle.updated_at ? 'Edited' : 'Created'} {new Date(when).toLocaleDateString()}</span>
                     </div>
-                    <div className="mt-2 text-sm text-gray-500">
-                      {puzzle.shownCount} shown {puzzle.shownCount === 1 ? 'example' : 'examples'}, {puzzle.hiddenCount} hidden
+                    <div className="mt-1 text-sm text-gray-500">
+                      {puzzle.shownCount} {puzzle.shownCount === 1 ? 'example' : 'examples'}, {puzzle.hiddenCount} guess slabs
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2 ml-4">
+                  </button>
+                  <div className="flex items-center gap-1">
                     {confirmRemoveId === puzzle.id ? (
                       <>
-                        <button
-                          onClick={() => setConfirmRemoveId(null)}
-                          className="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800 hover:bg-gray-50 rounded"
-                        >
+                        <button onClick={() => setConfirmRemoveId(null)} className="px-2.5 py-1.5 text-sm text-gray-600 hover:bg-gray-50 rounded-lg">
                           Cancel
                         </button>
-                        <button
-                          onClick={() => handleRemove(puzzle.id)}
-                          className="px-3 py-1.5 text-sm text-white bg-red-600 hover:bg-red-700 rounded"
-                        >
-                          Remove from list
+                        <button onClick={() => handleRemove(puzzle.id)} className="px-2.5 py-1.5 text-sm text-white bg-red-600 hover:bg-red-700 rounded-lg">
+                          {puzzle.url ? 'Remove' : 'Delete draft'}
                         </button>
                       </>
                     ) : (
                       <>
                         <button
-                          onClick={() => handlePlay(puzzle)}
-                          className="p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded"
-                          title="Play puzzle"
+                          onClick={() => navigate(`/create?edit=${encodeURIComponent(puzzle.id)}`)}
+                          className="p-2 text-gray-700 hover:bg-gray-100 rounded-lg"
+                          title="Edit puzzle"
+                          aria-label="Edit puzzle"
                         >
-                          <FiPlay className="w-4 h-4" />
+                          <FiEdit2 className="w-4 h-4" />
                         </button>
-                        <ShareButton
-                          onClick={() => sharePuzzleLink(puzzle.url, puzzle.name)}
-                          title="Share puzzle"
-                          ariaLabel="Share puzzle"
-                          size={16}
-                          variant="icon"
-                        />
+                        {puzzle.url && (
+                          <>
+                            <button onClick={() => play(puzzle.url!)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg" title="Play the linked version" aria-label="Play">
+                              <FiPlay className="w-4 h-4" />
+                            </button>
+                            <ShareButton onClick={() => sharePuzzleLink(puzzle.url!, puzzle.name)} title="Share link" ariaLabel="Share link" size={16} variant="icon" />
+                          </>
+                        )}
                         <button
                           onClick={() => setConfirmRemoveId(puzzle.id)}
-                          className="p-2 text-red-600 hover:text-red-800 hover:bg-red-50 rounded"
-                          title="Remove from this list"
+                          className="p-2 text-gray-500 hover:text-red-700 hover:bg-red-50 rounded-lg"
+                          title={puzzle.url ? 'Remove from this list' : 'Delete draft'}
+                          aria-label={puzzle.url ? 'Remove from this list' : 'Delete draft'}
                         >
-                          <FiX className="w-4 h-4" />
+                          <FiTrash2 className="w-4 h-4" />
                         </button>
                       </>
                     )}
                   </div>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };

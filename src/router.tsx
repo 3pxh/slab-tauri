@@ -1,6 +1,6 @@
 import './index.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createBrowserRouter, useLoaderData, useLocation, useNavigationType, Outlet } from 'react-router';
+import { createBrowserRouter, useLoaderData, useLocation, useNavigationType, useSearchParams, Outlet } from 'react-router';
 import Home from './components/Home';
 import LevelSelect from './components/LevelSelect';
 import SlabPuzzle from './components/SlabPuzzle';
@@ -143,7 +143,10 @@ const CommunityPuzzleRoute = () => {
 const CreateRoute = () => {
   const { puzzle } = useLoaderData() as { puzzle: Puzzle };
   const { goHome, goToPuzzlesList } = useNavigation();
-  return <SlabPuzzleCreator puzzle={puzzle} onHome={goHome} onViewPuzzles={goToPuzzlesList} />;
+  // /create?edit=<id> opens a puzzle saved under My puzzles.
+  const [params] = useSearchParams();
+  const editId = params.get('edit');
+  return <SlabPuzzleCreator key={editId ?? 'new'} puzzle={puzzle} editId={editId} onHome={goHome} onViewPuzzles={goToPuzzlesList} />;
 };
 
 const TutorialRoute = () => {

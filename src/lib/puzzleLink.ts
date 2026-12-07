@@ -167,8 +167,9 @@ function checkShape(draft: PuzzleDraft): string[] {
 /**
  * Checks that a draft is a real, playable puzzle:
  *  - well-formed fields and slabs, within size limits;
- *  - the rule runs in the sandbox on every example without error or timeout
- *    (rules are deterministic by construction: no Math.random, no Date);
+ *  - the rule runs in the sandbox on every example without error or timeout,
+ *    and gives the same answer when run twice (Math.random and Date are
+ *    already unavailable; this catches anything else);
  *  - at least one example follows the rule and at least one does not, so
  *    there is something to discover.
  */
@@ -180,11 +181,15 @@ export async function validatePuzzle(draft: PuzzleDraft): Promise<ValidationResu
   let passing = 0;
   for (let i = 0; i < all.length; i++) {
     const result = await executeCodeSafely(draft.evaluate_fn, deserializeSlab(all[i]), LIMITS.ruleTimeoutMs);
+    const which = i < draft.shown_examples.length
+      ? `shown example ${i + 1}`
+      : `hidden example ${i - draft.shown_examples.length + 1}`;
     if (!result.success) {
-      const which = i < draft.shown_examples.length
-        ? `shown example ${i + 1}`
-        : `hidden example ${i - draft.shown_examples.length + 1}`;
       return { ok: false, errors: [`Rule failed on ${which}: ${result.error}`] };
+    }
+    const again = await executeCodeSafely(draft.evaluate_fn, deserializeSlab(all[i]), LIMITS.ruleTimeoutMs);
+    if (!again.success || again.result !== result.result) {
+      return { ok: false, errors: [`Rule gave different answers for ${which} when run twice; rules must be deterministic`] };
     }
     if (result.result) passing++;
   }
