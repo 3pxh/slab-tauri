@@ -58,3 +58,19 @@ html, body {
   top: -24px;
   transform: translate(0, 0) scale(0.4);
 } 
+/* Tutorial */
+@layer components {
+  .tutorial-body {
+    @apply text-base text-gray-700 leading-relaxed;
+  }
+}
+@keyframes tutorial-step-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.tutorial-step {
+  animation: tutorial-step-in 0.25s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-step { animation: none; }
+}

@@ -24,6 +24,7 @@ type SlabMakerProps = {
   showRuleButton?: boolean; // Show the rule description button
   onShowRuleModal?: () => void; // Callback to show rule modal
   onEvaluate?: (slab: SlabData) => Promise<boolean>; // Evaluation function
+  onChange?: (slab: SlabData) => void; // Called whenever the slab being edited changes (used by the tutorial)
 };
 
 const SlabMaker: React.FC<SlabMakerProps> = ({ 
@@ -42,7 +43,8 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
   hideControls = false,
   showRuleButton = false,
   onShowRuleModal,
-  onEvaluate
+  onEvaluate,
+  onChange
 }) => {
   const [slab, setSlab] = React.useState<SlabData>(() => createSlab());
   const [history, setHistory] = React.useState<SlabData[]>([]);
@@ -62,6 +64,13 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
   const preDragSnapshotRef = React.useRef<SlabData | null>(null);
   // Track last visited cell during drag to detect diagonals
   const lastDragCellRef = React.useRef<{row: number, col: number} | null>(null);
+
+  // Report edits to the parent, if it wants them
+  const onChangeRef = React.useRef(onChange);
+  onChangeRef.current = onChange;
+  React.useEffect(() => {
+    onChangeRef.current?.(slab);
+  }, [slab]);
 
   // Handle initialSlab prop changes
   React.useEffect(() => {
@@ -817,7 +826,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
           ) : (
             <FiX 
               size={48} 
-              className="text-red-500"
+              className="text-gray-500"
               style={{
                 filter: 'drop-shadow(1px 1px 0 white) drop-shadow(-1px -1px 0 white) drop-shadow(1px -1px 0 white) drop-shadow(-1px 1px 0 white)',
                 shapeRendering: 'geometricPrecision',
