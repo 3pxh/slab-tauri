@@ -1,7 +1,7 @@
 import React from 'react';
 import { FiAward, FiCheck } from 'react-icons/fi';
 import { useNavigationType } from 'react-router';
-import { OFFICIAL_PUZZLES } from '../lib/puzzles';
+import { DIFFICULTY_LABELS, OFFICIAL_PUZZLES, Puzzle } from '../lib/puzzles';
 import { puzzleProgressService } from '../lib/puzzleProgress';
 import AppHeader from './AppHeader';
 import DifficultyIndicator from './DifficultyIndicator';
@@ -13,6 +13,16 @@ import { useNavigation } from '../utils/navigation';
 const THUMBNAILS: SlabData[][] = OFFICIAL_PUZZLES.map(p =>
   (p.shown_examples || []).slice(0, 2).map(s => ('grid' in s ? deserializeSlab(s) : s))
 );
+
+// Puzzles are already in play order (easiest first), so sections are runs of
+// equal difficulty.
+const SECTIONS: { difficulty: number; items: { puzzle: Puzzle; index: number }[] }[] = [];
+OFFICIAL_PUZZLES.forEach((puzzle, index) => {
+  const difficulty = puzzle.difficulty ?? 1;
+  const last = SECTIONS[SECTIONS.length - 1];
+  if (last && last.difficulty === difficulty) last.items.push({ puzzle, index });
+  else SECTIONS.push({ difficulty, items: [{ puzzle, index }] });
+});
 
 const LevelSelect: React.FC = () => {
   const { goToPuzzleNumber, goHome } = useNavigation();
@@ -52,72 +62,91 @@ const LevelSelect: React.FC = () => {
         </div>
       </div>
 
-      <div className="space-y-2">
-        {OFFICIAL_PUZZLES.map((puzzle, index) => {
-          const progress = progressById.get(puzzle.id);
-          const trophies = progress?.trophies ?? 0;
-          const isNext = index === nextIndex;
-          const attempts = progress?.attempts ?? 0;
-          const totalCorrect = progress?.total_correct;
-          const showScore = totalCorrect !== null && totalCorrect !== undefined && attempts > 0;
-
+      <div className="space-y-6">
+        {SECTIONS.map(section => {
+          const sectionSolved = section.items.filter(({ puzzle }) => (progressById.get(puzzle.id)?.trophies ?? 0) > 0).length;
           return (
-            <button
-              key={puzzle.id}
-              ref={isNext ? nextRef : undefined}
-              onClick={() => goToPuzzleNumber(index + 1)}
-              className={`w-full px-4 py-3 rounded-xl border-2 text-left transition-colors ${
-                isNext
-                  ? 'border-blue-500 bg-blue-50 hover:bg-blue-100'
-                  : 'border-gray-200 bg-white hover:bg-gray-50'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className={`w-10 text-right text-lg font-bold tabular-nums ${isNext ? 'text-blue-600' : 'text-gray-400'}`}>
-                  {index + 1}
+            <section key={section.difficulty}>
+              <div className="flex items-center justify-between mb-2 px-1">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-bold text-gray-800">
+                    {DIFFICULTY_LABELS[section.difficulty] ?? `Level ${section.difficulty}`}
+                  </h3>
+                  <DifficultyIndicator difficulty={section.difficulty} size="small" />
                 </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-gray-900 truncate">{puzzle.name}</span>
-                    {isNext && (
-                      <span className="text-xs bg-blue-600 text-white px-2 py-0.5 rounded-full font-medium flex-shrink-0">
-                        Up next
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-1.5 flex items-center gap-3 text-sm text-gray-600">
-                    <DifficultyIndicator difficulty={puzzle.difficulty ?? 1} size="small" />
-                    {trophies > 0 ? (
-                      <span className="flex items-center gap-0.5 text-green-700">
-                        <FiCheck size={14} />
-                        {Array.from({ length: trophies }, (_, i) => (
-                          <FiAward key={i} className="text-yellow-500 fill-yellow-300" size={14} />
-                        ))}
-                      </span>
-                    ) : null}
-                    {showScore && (
-                      <span className="tabular-nums">{totalCorrect}/{5 * attempts}</span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                  {THUMBNAILS[index].map((slab, i) => (
-                    <div key={i} className="w-8 h-8">
-                      <Slab
-                        slab={slab}
-                        size="small"
-                        className="w-full h-full"
-                        colors={puzzle.colors && puzzle.colors.length > 0 ? puzzle.colors : COLORS}
-                        colorblindMode="none"
-                        getColorblindOverlay={() => null}
-                      />
-                    </div>
-                  ))}
-                </div>
+                <span className="text-sm text-gray-500 tabular-nums">
+                  {sectionSolved}/{section.items.length}
+                </span>
               </div>
-            </button>
+              <div className="space-y-2">
+                {section.items.map(({ puzzle, index }) => {
+                  const progress = progressById.get(puzzle.id);
+                  const trophies = progress?.trophies ?? 0;
+                  const isNext = index === nextIndex;
+                  const attempts = progress?.attempts ?? 0;
+                  const totalCorrect = progress?.total_correct;
+                  const showScore = totalCorrect !== null && totalCorrect !== undefined && attempts > 0;
+
+                  return (
+                    <button
+                      key={puzzle.id}
+                      ref={isNext ? nextRef : undefined}
+                      onClick={() => goToPuzzleNumber(index + 1)}
+                      className={`w-full px-4 py-3 rounded-xl border-2 text-left transition-colors ${
+                        isNext
+                          ? 'border-blue-500 bg-blue-50 hover:bg-blue-100'
+                          : 'border-gray-200 bg-white hover:bg-gray-50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-10 text-right text-lg font-bold tabular-nums ${isNext ? 'text-blue-600' : 'text-gray-400'}`}>
+                          {index + 1}
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-gray-900 truncate">{puzzle.name}</span>
+                            {isNext && (
+                              <span className="text-xs bg-blue-600 text-white px-2 py-0.5 rounded-full font-medium flex-shrink-0">
+                                Up next
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-1 flex items-center gap-3 text-sm text-gray-600 empty:hidden">
+                            {trophies > 0 ? (
+                              <span className="flex items-center gap-0.5 text-green-700">
+                                <FiCheck size={14} />
+                                {Array.from({ length: trophies }, (_, i) => (
+                                  <FiAward key={i} className="text-yellow-500 fill-yellow-300" size={14} />
+                                ))}
+                              </span>
+                            ) : null}
+                            {showScore && (
+                              <span className="tabular-nums">{totalCorrect}/{5 * attempts}</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                          {THUMBNAILS[index].map((slab, i) => (
+                            <div key={i} className="w-8 h-8">
+                              <Slab
+                                slab={slab}
+                                size="small"
+                                className="w-full h-full"
+                                colors={puzzle.colors && puzzle.colors.length > 0 ? puzzle.colors : COLORS}
+                                colorblindMode="none"
+                                getColorblindOverlay={() => null}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
           );
         })}
       </div>

@@ -48,10 +48,24 @@ export interface GetAllDatesWithDifficultyResponse {
   message: string
 }
 
-// Sorted oldest first.
-export const OFFICIAL_PUZZLES: readonly Puzzle[] = (officialPuzzlesJson as Puzzle[])
+// Oldest first. Used to resolve old /puzzle/<date> links.
+const PUZZLES_BY_DATE: readonly Puzzle[] = (officialPuzzlesJson as Puzzle[])
   .slice()
   .sort((a, b) => a.publish_date.localeCompare(b.publish_date));
+
+// Play order: easiest first, then oldest first within a difficulty.
+// Puzzle numbers (#1, #2, ...) follow this order.
+export const OFFICIAL_PUZZLES: readonly Puzzle[] = PUZZLES_BY_DATE
+  .slice()
+  .sort((a, b) => (a.difficulty ?? 1) - (b.difficulty ?? 1));
+
+export const DIFFICULTY_LABELS: Record<number, string> = {
+  1: 'Warm-up',
+  2: 'Easy',
+  3: 'Medium',
+  4: 'Hard',
+  5: 'Expert',
+};
 
 const OFFICIAL_IDS = new Set(OFFICIAL_PUZZLES.map(p => p.id));
 
@@ -59,7 +73,7 @@ export function isOfficialPuzzleId(id: string): boolean {
   return OFFICIAL_IDS.has(id);
 }
 
-// Official puzzles are numbered from #1 (the first published).
+// Official puzzles are numbered from #1 in play order (see OFFICIAL_PUZZLES).
 export function getOfficialPuzzleNumber(id: string): number | null {
   const index = OFFICIAL_PUZZLES.findIndex(p => p.id === id);
   return index < 0 ? null : index + 1;
@@ -74,7 +88,7 @@ export function getOfficialPuzzleByNumber(n: number): Puzzle | undefined {
 export async function getPuzzle(timestamp: string): Promise<GetPuzzleResponse> {
   const t = new Date(timestamp).getTime();
   let found: Puzzle | undefined;
-  for (const p of OFFICIAL_PUZZLES) {
+  for (const p of PUZZLES_BY_DATE) {
     if (new Date(p.publish_date).getTime() <= t) found = p;
   }
   if (!found) {
@@ -97,13 +111,13 @@ export async function getPuzzleByUuid(uuid: string): Promise<{ success: boolean;
 }
 
 export async function getAllDates(): Promise<GetAllDatesResponse> {
-  const dates = OFFICIAL_PUZZLES.map(p => p.publish_date);
+  const dates = PUZZLES_BY_DATE.map(p => p.publish_date);
   return { success: true, dates, count: dates.length, message: `Found ${dates.length} puzzle dates` };
 }
 
 // Most recent first, as the archive expects.
 export async function getAllDatesWithDifficulty(): Promise<GetAllDatesWithDifficultyResponse> {
-  const puzzles = OFFICIAL_PUZZLES.slice().reverse().map(p => ({
+  const puzzles = PUZZLES_BY_DATE.slice().reverse().map(p => ({
     id: p.id,
     publish_date: p.publish_date,
     difficulty: p.difficulty || 1,
