@@ -4,6 +4,7 @@ import { useNavigationType } from 'react-router';
 import { DIFFICULTY_LABELS, OFFICIAL_PUZZLES, Puzzle } from '../lib/puzzles';
 import { daysUntilReset, FAILED_RESET_DAYS, puzzleProgressService } from '../lib/puzzleProgress';
 import AppHeader from './AppHeader';
+import { maxGuessScore } from '../lib/guessBatches';
 import DifficultyIndicator from './DifficultyIndicator';
 import Slab, { COLORS, deserializeSlab, SlabData } from './Slab';
 import { useNavigation } from '../utils/navigation';
@@ -135,7 +136,7 @@ const LevelSelect: React.FC = () => {
                       </span>
                     )}
                     {showScore && (
-                              <span className="tabular-nums">{totalCorrect}/{5 * attempts}</span>
+                              <span className="tabular-nums">{totalCorrect}/{maxGuessScore(puzzle.hidden_examples.length, attempts)}</span>
                             )}
                           </div>
                         </div>

@@ -5,6 +5,7 @@ import { deepCopy } from '../utils';
 import { executeCodeSafely } from '../utils/sandbox';
 import { usePuzzleProgress } from './usePuzzleProgress';
 import { analytics } from '../utils/analytics';
+import { FULL_GUESS_POOL, GUESSES_PER_PUZZLE, guessBatchSize } from '../lib/guessBatches';
 
 export interface SlabGameState {
   // Core game state
@@ -700,8 +701,9 @@ export function useSlabGameState(puzzle: Puzzle, onPerfectGuess?: () => void): S
       return [];
     }
 
-    // Deserialize hidden examples if they're in serialized format
-    const hiddenSlabs = deserializePuzzleExamples(puzzle.hidden_examples);
+    // Deserialize hidden examples if they're in serialized format. Only the
+    // first 15 are ever used (see guessBatches.ts).
+    const hiddenSlabs = deserializePuzzleExamples(puzzle.hidden_examples.slice(0, FULL_GUESS_POOL));
     
     // Get all slabs that have been guessed (from current state + saved progress)
     const allGuessedSlabs = [...allSlabs];
@@ -719,9 +721,10 @@ export function useSlabGameState(puzzle: Puzzle, onPerfectGuess?: () => void): S
       !allGuessedSlabs.some(existingSlab => areSlabsEqualIgnoringId(hiddenSlab, existingSlab))
     );
 
-    // Return the first 5 filtered hidden examples
-    return filteredHidden.slice(0, 5);
-  }, [puzzle.hidden_examples, allSlabs, progress, areSlabsEqualIgnoringId]);
+    // This guess's batch: an even third of the hidden slabs (5 when there are 15)
+    const attemptIndex = GUESSES_PER_PUZZLE - remainingGuesses;
+    return filteredHidden.slice(0, guessBatchSize(puzzle.hidden_examples.length, attemptIndex));
+  }, [puzzle.hidden_examples, allSlabs, progress, areSlabsEqualIgnoringId, remainingGuesses]);
 
   // Get slabs to display in the guess overlay
   const getSlabsForOverlay = useCallback((): SlabData[] => {

@@ -844,6 +844,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
         hasWon={hasWon}
         totalCorrect={optimisticTotalCorrect}
         attempts={optimisticAttempts}
+        hiddenCount={puzzle.hidden_examples?.length ?? 15}
         resetInDays={
           // Progress may still be syncing right after the last guess.
           !hasWon && remainingGuesses === 0 ? (daysUntilReset(progress) ?? FAILED_RESET_DAYS) : null

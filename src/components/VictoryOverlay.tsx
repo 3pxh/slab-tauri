@@ -1,5 +1,6 @@
 import React from 'react';
 import { FiAward, FiEye, FiArrowRight, FiArchive, FiX } from 'react-icons/fi';
+import { maxGuessScore } from '../lib/guessBatches';
 
 type VictoryOverlayProps = {
   isOpen: boolean;
@@ -18,6 +19,8 @@ type VictoryOverlayProps = {
   attempts?: number;
   // Days until a failed puzzle resets (null when it isn't failed).
   resetInDays?: number | null;
+  // How many hidden slabs the puzzle has (sets how many each guess shows).
+  hiddenCount?: number;
 };
 
 const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
@@ -35,7 +38,8 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
   hasWon = false,
   totalCorrect = null,
   attempts = 0,
-  resetInDays = null
+  resetInDays = null,
+  hiddenCount = 15
 }) => {
   const [showRule, setShowRule] = React.useState(false);
 
@@ -43,7 +47,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
 
   const hasRemainingGuesses = remainingGuesses > 0;
   const didNotWin = !hasWon && remainingGuesses === 0;
-  const maxPossible = attempts > 0 ? 5 * attempts : 0;
+  const maxPossible = maxGuessScore(hiddenCount, attempts);
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">

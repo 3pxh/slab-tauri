@@ -34,7 +34,7 @@ export const LIMITS = {
   ruleMax: 10_000,
   shownMin: 1,
   shownMax: 30,
-  hiddenMin: 15, // the game reveals hidden slabs 5 per guess, over 3 guesses
+  hiddenMin: 3, // split into thirds across the 3 guesses (see guessBatches.ts)
   hiddenMax: 60,
   colorsMax: 7, // color indices 0..6, matching the palette
   customColorsMax: 7,
