@@ -13,6 +13,8 @@ import SlabComponent, { SlabData, COLORS, Group, areSlabsEqual } from './Slab';
 import SlabMaker from './SlabMaker';
 import IndividualSlabGuesser from './IndividualSlabGuesser';
 import '../slabAnimations.css';
+import SoundToggle from './SoundToggle';
+import { sound } from '../lib/sound';
 
 interface TutorialProps {
   onFirstPuzzle: () => void;
@@ -171,7 +173,11 @@ const BuildStep: React.FC<{ progress: BuildProgress; onProgress: (p: BuildProgre
     // A double-tap breaks a piece apart, so the piece count goes up.
     if (prevCount !== null && next.joined && now.length > prevCount) next.split = true;
     const p = progressRef.current;
-    if (next.joined !== p.joined || next.painted !== p.painted || next.split !== p.split) onProgress(next);
+    if (next.joined !== p.joined || next.painted !== p.painted || next.split !== p.split) {
+      // Let the move's own sound land first.
+      setTimeout(() => sound.check(), 180);
+      onProgress(next);
+    }
   }, [onProgress]);
 
   const allDone = progress.joined && progress.painted && progress.split;
@@ -249,7 +255,16 @@ const ExperimentStep: React.FC<{ judged: Judged[]; onJudged: (j: Judged[]) => vo
 
   const onCreate = (slab: SlabData) => {
     if (judged.some(j => areSlabsEqual(j.slab, slab))) return;
-    onJudged([...judged, { slab: JSON.parse(JSON.stringify(slab)), star: followsRule(slab) }]);
+    const next = [...judged, { slab: JSON.parse(JSON.stringify(slab)), star: followsRule(slab) }];
+    const alive = (list: Judged[]) => IDEAS.filter(idea => !list.some(j => idea.test(j.slab) !== j.star)).length;
+    const before = alive(judged);
+    const after = alive(next);
+    if (after < before) {
+      // After the verdict sound: strike the idea out, and celebrate if one is left.
+      setTimeout(() => sound.strike(), 450);
+      setTimeout(() => (after === 1 ? sound.success() : sound.check()), 560);
+    }
+    onJudged(next);
   };
 
   return (
@@ -331,7 +346,8 @@ const GuessStep: React.FC<{ phase: GuessPhase; setPhase: (p: GuessPhase) => void
       {phase === 'intro' && (
         <div className="mt-6 flex flex-col items-center gap-2">
           <button
-            onClick={start}
+            data-sound="guess"
+            onClick={() => { sound.guessStart(); start(); }}
             className="px-8 py-3 rounded-xl bg-yellow-500 hover:bg-yellow-600 text-white font-semibold text-lg shadow-md flex items-center gap-2"
           >
             <FiPlay size={18} /> Try a practice guess
@@ -354,7 +370,11 @@ const GuessStep: React.FC<{ phase: GuessPhase; setPhase: (p: GuessPhase) => void
               return ok;
             }}
             onProceedToNext={async () => setIndex(i => i + 1)}
-            onWinNext={async () => setPhase(right === GUESS_SLABS.length ? 'won' : 'missed')}
+            onWinNext={async () => {
+              const won = right === GUESS_SLABS.length;
+              if (won) sound.win();
+              setPhase(won ? 'won' : 'missed');
+            }}
             colors={COLORS}
             colorblindMode="none"
             getColorblindOverlay={() => null}
@@ -376,7 +396,7 @@ const GuessStep: React.FC<{ phase: GuessPhase; setPhase: (p: GuessPhase) => void
           <p className="mt-1 text-gray-700">
             In a real puzzle that would use up one of your 3 guesses. Remember, the rule is “It has an orange piece”.
           </p>
-          <button onClick={start} className="mt-4 px-6 py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-600 text-white font-semibold">
+          <button data-sound="guess" onClick={() => { sound.guessStart(); start(); }} className="mt-4 px-6 py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-600 text-white font-semibold">
             Try again
           </button>
         </div>
@@ -446,6 +466,7 @@ const Tutorial: React.FC<TutorialProps> = ({ onFirstPuzzle, onHome }) => {
   const hideNav = step === 4 && guessPhase === 'guessing';
 
   const next = () => {
+    sound.page(true);
     if (isLast) {
       analytics.tutorialCompleted();
       onFirstPuzzle();
@@ -465,7 +486,7 @@ const Tutorial: React.FC<TutorialProps> = ({ onFirstPuzzle, onHome }) => {
             <span key={i} className={`h-1.5 rounded-full transition-all ${i === step ? 'w-6 bg-blue-500' : i < step ? 'w-3 bg-blue-300' : 'w-3 bg-gray-200'}`} />
           ))}
         </div>
-        <span className="w-9" />
+        <SoundToggle className="-mr-2" />
       </div>
 
       <div key={step} className="tutorial-step flex-1 px-4 pt-4 pb-6">
@@ -478,9 +499,9 @@ const Tutorial: React.FC<TutorialProps> = ({ onFirstPuzzle, onHome }) => {
       </div>
 
       {!hideNav && (
-        <div className="sticky bottom-0 bg-white/95 backdrop-blur border-t border-gray-100 px-4 py-3 flex gap-3">
+        <div className="sticky bottom-0 bg-white/95 backdrop-blur border-t border-gray-100 px-4 py-3 flex gap-3" data-sound="nav">
           <button
-            onClick={() => (step === 0 ? onHome() : setStep(s => s - 1))}
+            onClick={() => { sound.page(false); if (step === 0) onHome(); else setStep(s => s - 1); }}
             className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl py-3.5 font-semibold flex items-center justify-center gap-2"
           >
             <FiArrowLeft size={18} /> Back

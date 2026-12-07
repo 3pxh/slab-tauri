@@ -20,6 +20,8 @@ import { getOfficialPuzzleNumber } from '../lib/puzzles';
 import { shareOrigin } from '../lib/puzzleLink';
 import { daysUntilReset, FAILED_RESET_DAYS, nextPlayablePuzzleNumber, puzzleProgressService } from '../lib/puzzleProgress';
 import { ShareButton } from './ShareButton';
+import SoundToggle from './SoundToggle';
+import { sound } from '../lib/sound';
 
 
 type SlabPuzzleProps = {
@@ -122,6 +124,15 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
     isInitialLoadRef.current = true; // Mark as initial load to ignore first transition
   }, [puzzle.id]);
 
+  // A soft ambient swell when a puzzle opens (its chord depends on the puzzle).
+  const startedSoundRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!isLoading && startedSoundRef.current !== puzzle.id) {
+      startedSoundRef.current = puzzle.id;
+      sound.puzzleStart(puzzle.id);
+    }
+  }, [isLoading, puzzle.id]);
+
   // Sync prevHasWonRef with hasWon after initial load completes (when progress finishes loading)
   React.useEffect(() => {
     if (!isLoading && isInitialLoadRef.current) {
@@ -147,6 +158,8 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
     const allGuessesUsed = remainingGuesses === 0;
     
     if ((isNewWin || justGotPerfectGuess || allGuessesUsed) && !isInIndividualGuessMode) {
+      if (isNewWin || justGotPerfectGuess) sound.win();
+      else if (allGuessesUsed && !hasWon && !showVictoryOverlay) sound.outOfGuesses();
       setShowVictoryOverlay(true);
       // Check if there's a next puzzle available
       checkNextPuzzleAvailability();
@@ -453,6 +466,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
     setShowVictoryOverlay(false);
     setJustGotPerfectGuess(false);
     // Automatically start the next guess
+    if (remainingGuesses > 0) sound.guessStart();
     handleGuessClick();
   };
 
@@ -526,6 +540,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
             size={20}
             variant="icon"
           />
+          <SoundToggle className="-mx-1" />
           <button
             className="px-2 py-1 rounded text-sm hover:bg-gray-200 transition-colors flex items-center gap-1"
             onClick={() => {

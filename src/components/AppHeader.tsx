@@ -1,6 +1,7 @@
 import React from 'react';
 import { FiArrowLeft } from 'react-icons/fi';
 import favicon from '../assets/favicon.png';
+import SoundToggle from './SoundToggle';
 
 interface AppHeaderProps {
   onBack?: () => void;
@@ -39,6 +40,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
           <p className="text-sm text-gray-600 italic">a philosophical puzzle game</p>
         </div>
       </div>
+      <SoundToggle className="ml-auto self-start" />
     </div>
   );
 };

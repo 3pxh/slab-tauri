@@ -18,6 +18,7 @@ import SlabComponent, { SlabData, COLORS, createSlab, serializeSlab, deserialize
 import { deepCopy, sharePuzzleLink } from '../utils';
 import { executeCodeSafely } from '../utils/sandbox';
 import { ShareButton } from './ShareButton';
+import { sound } from '../lib/sound';
 
 // Instructions for an AI chatbot; the creator's rule description is appended.
 const RULE_CREATION_GUIDE = `SLAB RULE CREATION GUIDE FOR LLMs
@@ -400,6 +401,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
   // Add test slabs, aiming for an even split of ★ and ✕ under the current rule.
   const addTestSlabs = async () => {
     if (ruleStatus !== 'ok' || isFindingTests) return;
+    sound.tap();
     setIsFindingTests(true);
     setTestNote(null);
     if (poolVerdictsRef.current.code !== code) poolVerdictsRef.current = { code, verdicts: new Map() };
@@ -438,6 +440,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
       ...picked.filter(i => !prev.some(e => lookKey(e.slab) === lookKey(TEST_SLAB_POOL[i]))).map(i => entry(TEST_SLAB_POOL[i])),
       ...prev,
     ]);
+    if (picked.length > 0) sound.arrive(picked.length);
     if (picked.length === 0) {
       setTestNote('No test slabs left to add.');
     } else if (starIdx.length < TEST_SLABS_PER_KIND || xIdx.length < TEST_SLABS_PER_KIND) {
@@ -449,10 +452,18 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
     setIsFindingTests(false);
   };
 
-  const setRole = (id: number, role: SlabRole) =>
+  // Sections run Examples, Guess slabs, Unused from top to bottom.
+  const ORDER: Record<SlabRole, number> = { example: 0, guess: 1, none: 2 };
+  const setRole = (id: number, role: SlabRole) => {
+    const from = entries.find(e => e.id === id)?.role;
+    if (from) sound.move(ORDER[role] < ORDER[from]);
     setEntries(prev => prev.map(e => (e.id === id ? { ...e, role } : e)));
+  };
 
-  const removeEntry = (id: number) => setEntries(prev => prev.filter(e => e.id !== id));
+  const removeEntry = (id: number) => {
+    sound.remove();
+    setEntries(prev => prev.filter(e => e.id !== id));
+  };
 
   // --- Guess order -------------------------------------------------------------
   const examples = entries.filter(e => e.role === 'example');
@@ -465,7 +476,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
     : [...batches.map((_, b) => batches.slice(0, b).reduce((a, x) => a + x, 0)), ...(guesses.length > FULL_GUESS_POOL ? [FULL_GUESS_POOL] : [])];
 
   // Guess slabs are revealed in this order. Moves one slab to position `to`.
-  const moveGuess = (id: number, to: number) => setEntries(prev => {
+  const moveGuess = (id: number, to: number) => { sound.move(true); setEntries(prev => {
     const order = prev.filter(e => e.role === 'guess');
     const from = order.findIndex(e => e.id === id);
     if (from < 0 || from === to) return prev;
@@ -473,7 +484,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
     order.splice(to, 0, moved);
     let k = 0;
     return prev.map(e => (e.role === 'guess' ? order[k++] : e));
-  });
+  }); };
   // To the start of its row; if it's already first, to the start of the row before.
   const moveToRowStart = (id: number, pos: number) => {
     const row = rowStarts.filter(s => s <= pos).pop() ?? 0;
@@ -488,6 +499,18 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
     : failing ? { message: (verdictOf(failing.slab) as { error: string }).error, slab: failing.slab }
     : null;
   const failingCount = entries.filter(e => typeof verdictOf(e.slab) === 'object').length;
+
+  // A quiet cue when the rule starts failing, and a chime when it's fixed.
+  const problemKey = problem ? problem.message : ruleStatus === 'ok' ? 'ok' : null;
+  const lastProblemKeyRef = React.useRef<string | null | undefined>(undefined);
+  React.useEffect(() => {
+    if (problemKey === null) return; // still checking: compare against the last real result
+    const last = lastProblemKeyRef.current;
+    lastProblemKeyRef.current = problemKey;
+    if (last === undefined) return; // the first result when the builder opens
+    if (problemKey !== 'ok' && problemKey !== last) sound.problem();
+    else if (problemKey === 'ok' && last !== 'ok') sound.check();
+  }, [problemKey]);
 
   const feedbackText = problem ? [
     `I'm making a puzzle for the game Slab. The rule code below has a problem. Please fix it and reply with only the corrected code.`,
@@ -629,7 +652,8 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
         shown_examples: examples.map(e => serializeSlab(e.slab)),
         hidden_examples: guesses.map(e => serializeSlab(e.slab)),
       });
-      if (!result.ok) { setCreateErrors(result.errors); return; }
+      if (!result.ok) { sound.problem(); setCreateErrors(result.errors); return; }
+      sound.success();
       setCreateErrors([]);
       const key = linkKey(draft);
       setLink({ url: result.url, key });
@@ -835,7 +859,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
             />
           </div>
 
-          <div ref={listRef}>
+          <div ref={listRef} data-sound="list">
             <SlabSection
               title="Examples" count={examples.length} accent="bg-blue-500"
               description="Shown, already judged, when the puzzle starts. Include a ★ and an ✕."

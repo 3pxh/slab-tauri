@@ -3,6 +3,7 @@ import { FiStar, FiX, FiArrowRight } from 'react-icons/fi';
 import { SlabData } from './Slab';
 import Slab from './Slab';
 import '../slabAnimations.css';
+import { sound } from '../lib/sound';
 
 // Guesses per puzzle (matches SlabMaker's maxGuesses).
 const MAX_GUESSES = 3;
@@ -74,6 +75,14 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
     // Submit the guess and get the result
     const result = await onGuessSubmit(guess === 'star');
     setGuessResult(result);
+    if (result) {
+      // Climbs with each right answer in a row.
+      let streak = 0;
+      for (let i = currentIndex - 1; i >= 0 && history[i] === true; i--) streak++;
+      sound.right(streak);
+    } else {
+      sound.wrong();
+    }
     setHistory(prev => {
       const next = [...prev];
       next[currentIndex] = result;
@@ -81,7 +90,17 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
     });
   };
 
+  // The round's last answer moves to the results: perfect or not.
+  const prevIndexRef = React.useRef(currentIndex);
+  React.useEffect(() => {
+    if (prevIndexRef.current === totalSlabs - 1 && currentIndex >= totalSlabs) {
+      if (correctCount === totalSlabs) sound.perfectRound(); else sound.missedRound();
+    }
+    prevIndexRef.current = currentIndex;
+  }, [currentIndex, totalSlabs, correctCount]);
+
   const handleSubmit = async () => {
+    sound.tap();
     // If we're in the final results state, just close the session
     if (currentIndex >= totalSlabs) {
       await onWinNext();
@@ -102,7 +121,7 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
   const guessAttemptNumber = levelAttempts + 1;
 
   return (
-    <div className="p-4 w-full max-w-md mx-auto">
+    <div className="p-4 w-full max-w-md mx-auto" data-sound="guesser">
       {/* Which guess this is, and a dot per slab: green right, red wrong */}
       <div className="flex flex-col items-center gap-2 mb-5">
         <div className="text-xs font-semibold uppercase tracking-wider text-gray-500">

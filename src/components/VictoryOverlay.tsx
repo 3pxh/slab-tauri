@@ -1,6 +1,7 @@
 import React from 'react';
 import { FiAward, FiEye, FiArrowRight, FiArchive, FiX } from 'react-icons/fi';
 import { maxGuessScore } from '../lib/guessBatches';
+import { sound } from '../lib/sound';
 
 type VictoryOverlayProps = {
   isOpen: boolean;
@@ -92,8 +93,10 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                 Keep Guessing
               </button>
               <button
+                data-sound="reveal"
                 onClick={() => {
                   // Open straight onto the rule once the overlay switches to the solved view.
+                  sound.reveal();
                   setShowRule(true);
                   onRevealRule();
                 }}
@@ -131,7 +134,8 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
             <div className="space-y-3 mb-6">
               {!showRule ? (
                 <button
-                  onClick={() => setShowRule(true)}
+                  data-sound="reveal"
+                  onClick={() => { sound.reveal(); setShowRule(true); }}
                   className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
                 >
                   <FiEye size={20} />
@@ -197,7 +201,8 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
             <div className="space-y-3 mb-6">
               {!showRule ? (
                 <button
-                  onClick={() => setShowRule(true)}
+                  data-sound="reveal"
+                  onClick={() => { sound.reveal(); setShowRule(true); }}
                   className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
                 >
                   <FiEye size={20} />

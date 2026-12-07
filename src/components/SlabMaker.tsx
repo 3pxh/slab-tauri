@@ -4,6 +4,7 @@ import { useGesture } from '@use-gesture/react';
 import { SlabData, createSlab, Cell, COLORS, getGroup, mapColorIndex, areSlabsEqual } from './Slab';
 import { deepCopy } from '../utils';
 import { analytics } from '../utils/analytics';
+import { sound } from '../lib/sound';
 
 
 
@@ -351,6 +352,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
 
   // Undo action
   const handleUndo = () => {
+    if (history.length > 0) sound.undo();
     setHistory(prev => {
       if (prev.length === 0) return prev;
       const nextHistory = prev.slice(0, -1);
@@ -368,6 +370,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
 
   // Reset to a fresh slab, but allow undo to recover previous state
   const handleReset = () => {
+    sound.reset();
     pushHistory();
     setSlab(createSlab());
     setSelectedCell(null);
@@ -398,6 +401,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
     onDrag: ({ first, last, event, args }) => {
       const [row, col] = args as [number, number];
       if (first) {
+        if (activeColor === null) sound.press();
         const groupId = slab.cells[row][col].groupId;
         setIsDragging(true);
         setFirstGroup(groupId);
@@ -444,6 +448,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
                 const adjGroupId = slab.cells[lowerCandidate.row][lowerCandidate.col].groupId;
                 if (firstGroup !== null && adjGroupId !== firstGroup) {
                   const cellKey = `${lowerCandidate.row},${lowerCandidate.col}`;
+                  if (!encounteredCells.has(cellKey)) sound.clack(encounteredCells.size);
                   setEncounteredCells(prev => {
                     if (prev.has(cellKey)) return new Set(prev);
                     setSlab(prevSlab => {
@@ -475,6 +480,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
             // As we drag, merge only the individual cell we're dragging over
             if (firstGroup !== null && groupId !== firstGroup) {
               const cellKey = `${currentRow},${currentCol}`;
+              if (!encounteredCells.has(cellKey)) sound.clack(encounteredCells.size);
               setEncounteredCells(prev => {
                 if (prev.has(cellKey)) return new Set(prev);
 
@@ -546,6 +552,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
         applyColorToGroup(activeColor, { row, col });
       } else {
         // When no active color, normal selection behavior
+        sound.press();
         if (selectedCell && selectedCell.row === row && selectedCell.col === col) {
           // Tapping the selected cell again deselects it
           setSelectedCell(null);
@@ -570,6 +577,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
           }
         }
       }
+      if (cellsInGroup.length > 1) sound.split(cellsInGroup.length);
       
       // Assign unique group IDs to each cell in the group
       setSlab(prevSlab => {
@@ -691,6 +699,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
   const applyColorToGroup = (colorIndex: number, cellCoords?: {row: number, col: number}) => {
     const targetCell = cellCoords || selectedCell;
     if (targetCell === null) return;
+    sound.paint(colorIndex);
     // Persist snapshot before coloring
     pushHistory();
     
@@ -733,7 +742,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
 
 
   return (
-    <div className="p-4 w-full max-w-md mx-auto">
+    <div className="p-4 w-full max-w-md mx-auto" data-sound="editor">
       <div className="relative">
         <div className="grid grid-cols-6 w-full" style={{ gridAutoRows: '1fr' }}>
           {slab.cells.map((row, rowIndex) => (
@@ -873,7 +882,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
                   maxWidth: '48px',
                   maxHeight: '48px'
                 }}
-                onClick={() => handleColorSwatchClick(originalIndex)}
+                onClick={() => { if (activeColor !== originalIndex && selectedCell === null) sound.swatch(originalIndex); handleColorSwatchClick(originalIndex); }}
                 title={
                   activeColor === originalIndex 
                     ? `Active color ${originalIndex} - click to deactivate` 
@@ -927,10 +936,12 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
                 if (puzzle) analytics.slabCreated(puzzle, Object.keys(slab.groups).length);
                 
                 // Evaluate the slab if evaluation function is provided
+                if (!onEvaluate) sound.tap();
                 if (onEvaluate) {
                   try {
                     const result = await onEvaluate(slab);
                     setEvaluationResult(result);
+                    sound.verdict(result);
                     setEvaluatedSlab(cloneSlab(slab));
                     
                     // Start animation
@@ -962,7 +973,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
                         ? 'bg-green-500 text-white hover:bg-green-600'
                         : 'bg-yellow-500 text-white hover:bg-yellow-600'
                 }`}
-                onClick={onGuess}
+                onClick={() => { sound.guessStart(); onGuess(); }}
                 title={
                   hasWon 
                     ? "Puzzle completed!" 
@@ -978,7 +989,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
             {showRuleButton && puzzle?.rule_description && onShowRuleModal && (
               <button
                 className="px-3 py-2 rounded text-sm flex items-center justify-center h-12 bg-gray-500 text-white hover:bg-gray-600 transition-colors"
-                onClick={onShowRuleModal}
+                onClick={() => { sound.tap(); onShowRuleModal(); }}
                 title="View puzzle rules"
                 aria-label="View puzzle rules"
               >
