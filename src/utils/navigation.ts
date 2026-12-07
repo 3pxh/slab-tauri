@@ -19,6 +19,9 @@ export const useNavigation = () => {
     
     // Navigate to today's puzzle
     goToTodayPuzzle: () => navigate('/puzzle/today'),
+
+    // Navigate to official puzzle #n
+    goToPuzzleNumber: (n: number) => navigate(`/puzzle/${n}`),
     
     // Navigate to a shared puzzle by UUID
     goToSharedPuzzle: (uuid: string) => navigate(`/puzzle/shared/${uuid}`),

@@ -1,5 +1,6 @@
 import React from 'react';
-import { FiArrowLeft, FiStar, FiX, FiChevronUp, FiChevronDown } from 'react-icons/fi';
+import { FiStar, FiX } from 'react-icons/fi';
+import AppHeader from './AppHeader';
 import { Puzzle, OFFICIAL_PUZZLES } from '../lib/puzzles';
 import { createPuzzleLink } from '../lib/puzzleLink';
 import { addMyPuzzle } from '../lib/myPuzzles';
@@ -562,39 +563,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
     }
   };
 
-  const scrollToTop = () => {
-    // The page scrolls on #root, not window (see index.css)
-    const rootElement = document.getElementById('root');
-    if (rootElement) {
-      rootElement.scrollTo({
-        top: 0,
-        behavior: 'smooth'
-      });
-    } else {
-      // Fallback to window scroll
-      window.scrollTo({
-        top: 0,
-        behavior: 'smooth'
-      });
-    }
-  };
 
-  const scrollToBottom = () => {
-    // The page scrolls on #root, not window (see index.css)
-    const rootElement = document.getElementById('root');
-    if (rootElement) {
-      rootElement.scrollTo({
-        top: rootElement.scrollHeight,
-        behavior: 'smooth'
-      });
-    } else {
-      // Fallback to window scroll
-      window.scrollTo({
-        top: document.documentElement.scrollHeight,
-        behavior: 'smooth'
-      });
-    }
-  };
 
   const handleCreatePuzzle = async () => {
     if (!puzzleName.trim() || !evaluationFn.trim()) {
@@ -658,24 +627,17 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
 
   return (
     <div className="p-4 w-full max-w-7xl mx-auto">
-      {/* Back to Home Button */}
-      <div className="mb-4">
-        <button
-          onClick={onHome}
-          className="flex items-center space-x-2 text-gray-600 hover:text-gray-800 transition-colors"
-        >
-          <FiArrowLeft size={20} />
-          <span>Back to Home</span>
-        </button>
+      <div className="max-w-md mx-auto">
+        <AppHeader onBack={onHome} showBackButton={true} />
       </div>
 
-      {/* View My Puzzles Button - Centered */}
-      <div className="mb-4 flex justify-center">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="text-xl font-bold text-gray-800">Make a puzzle</h2>
         <button
           onClick={onViewPuzzles}
-          className="px-6 py-3 text-base font-medium bg-green-500 text-white rounded hover:bg-green-600 transition-colors"
+          className="px-3 py-1.5 text-sm font-medium text-green-700 bg-green-50 border border-green-200 rounded-lg hover:bg-green-100 transition-colors"
         >
-          View My Puzzles
+          My puzzles
         </button>
       </div>
 
@@ -825,7 +787,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
               {createdPuzzleUrl && (
                 <div className="p-3 rounded-md text-sm bg-green-100 text-green-800 border border-green-200">
                   Puzzle created! The link below <em>is</em> the puzzle — anyone with it can play, no account needed.
-                  It's also saved under "View My Puzzles" on this device.
+                  It's also saved under "My puzzles" on this device.
                 </div>
               )}
               {createdPuzzleUrl && (
@@ -1128,23 +1090,6 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
         </div>
       )}
 
-      {/* Scroll Buttons - Always Visible */}
-      <button
-        onClick={scrollToTop}
-        className="fixed top-2 right-2 w-12 h-12 bg-blue-500 hover:bg-blue-600 text-white rounded-full shadow-lg transition-all duration-200 hover:shadow-xl hover:scale-110 flex items-center justify-center z-50"
-        title="Scroll to top"
-        aria-label="Scroll to top of page"
-      >
-        <FiChevronUp size={24} />
-      </button>
-      <button
-        onClick={scrollToBottom}
-        className="fixed bottom-2 right-2 w-12 h-12 bg-blue-500 hover:bg-blue-600 text-white rounded-full shadow-lg transition-all duration-200 hover:shadow-xl hover:scale-110 flex items-center justify-center z-50"
-        title="Scroll to bottom"
-        aria-label="Scroll to bottom of page"
-      >
-        <FiChevronDown size={24} />
-      </button>
     </div>
   );
 };

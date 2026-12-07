@@ -59,6 +59,16 @@ export function isOfficialPuzzleId(id: string): boolean {
   return OFFICIAL_IDS.has(id);
 }
 
+// Official puzzles are numbered from #1 (the first published).
+export function getOfficialPuzzleNumber(id: string): number | null {
+  const index = OFFICIAL_PUZZLES.findIndex(p => p.id === id);
+  return index < 0 ? null : index + 1;
+}
+
+export function getOfficialPuzzleByNumber(n: number): Puzzle | undefined {
+  return Number.isInteger(n) ? OFFICIAL_PUZZLES[n - 1] : undefined;
+}
+
 // The official puzzle published most recently at or before `timestamp`.
 // Kept so that old /puzzle/<date> links still open the same puzzle.
 export async function getPuzzle(timestamp: string): Promise<GetPuzzleResponse> {

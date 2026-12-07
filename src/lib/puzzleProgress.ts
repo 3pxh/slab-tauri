@@ -162,6 +162,11 @@ export class PuzzleProgressService {
   }
 
   async getAllProgress(): Promise<PuzzleProgress[]> {
+    return this.getAllProgressNow()
+  }
+
+  // Synchronous read, for screens that should render complete on first paint.
+  getAllProgressNow(): PuzzleProgress[] {
     return Object.values(readStore())
       .sort((a, b) => (b.last_played_at || '').localeCompare(a.last_played_at || ''))
   }

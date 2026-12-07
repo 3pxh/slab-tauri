@@ -1,6 +1,6 @@
 import './index.css';
-import { useEffect, useState } from 'react';
-import { createBrowserRouter, useLoaderData, useLocation, Outlet } from 'react-router';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createBrowserRouter, useLoaderData, useLocation, useNavigationType, Outlet } from 'react-router';
 import Home from './components/Home';
 import LevelSelect from './components/LevelSelect';
 import SlabPuzzle from './components/SlabPuzzle';
@@ -13,7 +13,7 @@ import Privacy from './components/Privacy';
 import Delete from './components/Delete';
 import { DeepLinkHandler } from './components/DeepLinkHandler';
 import { DebugLogProvider } from './components/DebugLog';
-import { getPuzzle, getPuzzleByUuid, getAllDates } from './lib/puzzles';
+import { getPuzzle, getPuzzleByUuid, getOfficialPuzzleByNumber } from './lib/puzzles';
 import { createSlab } from './components/Slab';
 import { Puzzle } from './lib/puzzles';
 import { readPuzzleLink } from './lib/puzzleLink';
@@ -28,7 +28,14 @@ const loadPuzzle = async ({ params }: { params: any }) => {
   }
 
   try {
-    // Handle different date formats
+    // /puzzle/12 is official puzzle #12
+    if (/^\d+$/.test(date)) {
+      const puzzle = getOfficialPuzzleByNumber(Number(date));
+      if (!puzzle) throw new Error(`There is no puzzle #${date}`);
+      return { puzzle, currentSlab: createSlab() };
+    }
+
+    // Older links use a date: /puzzle/2025-10-01 or /puzzle/today
     let timestamp: string;
     
     if (date === 'today') {
@@ -88,36 +95,6 @@ const loadSharedPuzzle = async ({ params }: { params: any }) => {
   }
 };
 
-const loadFirstPuzzle = async () => {
-  try {
-    // Get all available dates and find the first one
-    const response = await getAllDates();
-    if (response.success && response.dates.length > 0) {
-      // The dates are already sorted in ascending order (oldest first)
-      const firstDateStr = response.dates[0];
-      const firstDate = new Date(firstDateStr);
-      
-      // Create a timestamp for the end of the first day (23:59:59.999) in UTC
-      const year = firstDate.getUTCFullYear();
-      const month = firstDate.getUTCMonth();
-      const day = firstDate.getUTCDate();
-      const endOfDay = new Date(Date.UTC(year, month, day, 23, 59, 59, 999));
-      const timestamp = endOfDay.toISOString();
-      
-      const puzzleResponse = await getPuzzle(timestamp);
-      const currentSlab = createSlab();
-      
-      return {
-        puzzle: puzzleResponse.puzzle,
-        currentSlab
-      };
-    } else {
-      throw new Error('No puzzles available');
-    }
-  } catch (error) {
-    throw new Error(`Failed to load first puzzle: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
-};
 
 // Create a dummy puzzle for creation mode
 const createDummyPuzzle = (): Puzzle => ({
@@ -170,14 +147,9 @@ const CreateRoute = () => {
 };
 
 const TutorialRoute = () => {
-  const { puzzle } = useLoaderData() as { puzzle: Puzzle; currentSlab: any };
-  const { goToPuzzle, goHome } = useNavigation();
-  
-  const handleFirstPuzzle = () => {
-    // Navigate to the first puzzle
-    const firstDate = new Date(puzzle.publish_date);
-    goToPuzzle(firstDate);
-  };
+  const { goToPuzzleNumber, goHome } = useNavigation();
+
+  const handleFirstPuzzle = () => goToPuzzleNumber(1);
   
   return <Tutorial onFirstPuzzle={handleFirstPuzzle} onHome={goHome} />;
 };
@@ -203,9 +175,38 @@ const ErrorBoundary = ({ error }: { error: Error }) => (
   </div>
 );
 
-// Root layout component that includes deep link handler and version check
+// The app scrolls inside #root (see index.css), which the router's own scroll
+// restoration doesn't know about. New pages start at the top; going back or
+// forward returns to where that page was left.
+const ScrollManager = () => {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const positions = useRef(new Map<string, number>());
+  const currentKey = useRef(location.key);
+
+  useEffect(() => {
+    const root = document.getElementById('root');
+    if (!root) return;
+    const onScroll = () => positions.current.set(currentKey.current, root.scrollTop);
+    root.addEventListener('scroll', onScroll, { passive: true });
+    return () => root.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useLayoutEffect(() => {
+    currentKey.current = location.key;
+    const root = document.getElementById('root');
+    if (!root) return;
+    const saved = positions.current.get(location.key);
+    root.scrollTop = navigationType === 'POP' && saved !== undefined ? saved : 0;
+  }, [location.key, navigationType]);
+
+  return null;
+};
+
+// Root layout component that includes deep link handler and scroll handling
 const RootLayout = () => (
   <DebugLogProvider>
+    <ScrollManager />
     <DeepLinkHandler />
     <Outlet />
   </DebugLogProvider>
@@ -258,7 +259,6 @@ const router = createBrowserRouter([
       {
         path: '/tutorial',
         element: <TutorialRoute />,
-        loader: loadFirstPuzzle,
         errorElement: <ErrorBoundary error={new Error('Failed to load tutorial')} />
       },
       {

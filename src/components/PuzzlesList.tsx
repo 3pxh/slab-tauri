@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { FiArrowLeft, FiPlay, FiX } from 'react-icons/fi';
+import { FiPlay, FiX } from 'react-icons/fi';
+import AppHeader from './AppHeader';
 import { useNavigate } from 'react-router';
 import { getMyPuzzles, removeMyPuzzle, MyPuzzle } from '../lib/myPuzzles';
 import { sharePuzzleLink } from '../utils';
@@ -28,28 +29,27 @@ const PuzzlesList: React.FC<PuzzlesListProps> = ({ onHome }) => {
   };
 
   return (
-    <div className="w-full h-full flex flex-col">
-      <div className="flex items-center justify-between p-4 border-b">
+    <div className="w-full max-w-md mx-auto p-4 pb-10">
+      <AppHeader onBack={onHome} showBackButton={true} />
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="text-xl font-bold text-gray-800">My puzzles</h2>
         <button
-          onClick={onHome}
-          className="flex items-center gap-2 text-gray-600 hover:text-gray-800"
+          onClick={() => navigate('/create')}
+          className="px-3 py-1.5 text-sm font-medium text-green-700 bg-green-50 border border-green-200 rounded-lg hover:bg-green-100 transition-colors"
         >
-          <FiArrowLeft className="w-5 h-5" />
-          Back to Home
+          Make a puzzle
         </button>
-        <h1 className="text-xl font-bold">My Puzzles</h1>
-        <div className="w-20"></div> {/* Spacer for centering */}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4">
+      <div>
         <p className="text-sm text-gray-500 mb-4">
           Puzzles you've made on this device. Each puzzle lives entirely in its link, so anyone
           you share it with can play it. Removing one here only removes it from this list.
         </p>
         {puzzles.length === 0 ? (
-          <div className="text-center py-8">
-            <div className="text-gray-600 mb-2">No puzzles created yet</div>
-            <div className="text-sm text-gray-500">Create your first puzzle to see it here!</div>
+          <div className="text-center py-10 rounded-xl border-2 border-dashed border-gray-200">
+            <div className="text-gray-700 font-medium mb-1">No puzzles yet</div>
+            <div className="text-sm text-gray-500">Puzzles you make will show up here.</div>
           </div>
         ) : (
           <div className="space-y-3">
@@ -66,7 +66,7 @@ const PuzzlesList: React.FC<PuzzlesListProps> = ({ onHome }) => {
                       <span>Created {new Date(puzzle.created_at).toLocaleDateString()}</span>
                     </div>
                     <div className="mt-2 text-sm text-gray-500">
-                      {puzzle.shownCount} shown examples, {puzzle.hiddenCount} hidden examples
+                      {puzzle.shownCount} shown {puzzle.shownCount === 1 ? 'example' : 'examples'}, {puzzle.hiddenCount} hidden
                     </div>
                   </div>
                   <div className="flex items-center gap-2 ml-4">

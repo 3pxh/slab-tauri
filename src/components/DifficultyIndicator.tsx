@@ -4,12 +4,15 @@ interface DifficultyIndicatorProps {
   difficulty: number;
   size?: 'small' | 'medium' | 'large';
   showTooltip?: boolean;
+  // For use on colored backgrounds
+  onDark?: boolean;
 }
 
 const DifficultyIndicator: React.FC<DifficultyIndicatorProps> = ({ 
   difficulty, 
   size = 'medium',
-  showTooltip = true 
+  showTooltip = true,
+  onDark = false,
 }) => {
   const getDifficultyColor = (difficulty: number) => {
     switch (difficulty) {
@@ -35,13 +38,17 @@ const DifficultyIndicator: React.FC<DifficultyIndicatorProps> = ({
     }
   };
 
+  const label = `Difficulty: ${difficulty} of 5`;
   return (
-    <div className="flex items-center gap-0.5">
-      {Array.from({ length: difficulty }, (_, i) => (
+    <div className="flex items-center gap-0.5" title={showTooltip ? label : undefined} aria-label={label} role="img">
+      {Array.from({ length: 5 }, (_, i) => (
         <div
           key={i}
-          className={`${getSizeClasses(size)} rounded-sm ${getDifficultyColor(difficulty)}`}
-          title={showTooltip ? `Difficulty: ${difficulty}/5` : undefined}
+          className={`${getSizeClasses(size)} rounded-sm ${
+            i < difficulty
+              ? (onDark ? 'bg-white' : getDifficultyColor(difficulty))
+              : (onDark ? 'bg-white/30' : 'bg-gray-200')
+          }`}
         />
       ))}
     </div>

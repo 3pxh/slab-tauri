@@ -7,7 +7,7 @@ import { useGesture } from '@use-gesture/react';
 import { useLocation } from 'react-router';
 import { Puzzle } from '../lib/puzzles';
 import Slab, { SlabData, areSlabsEqual, deserializeSlab } from './Slab';
-import { formatDateUTC, isTodayOrBefore, isTodayUTC, sharePuzzleLink } from '../utils';
+import { sharePuzzleLink } from '../utils';
 import SlabMaker from './SlabMaker';
 import IndividualSlabGuesser from './IndividualSlabGuesser';
 import { useSlabGameState } from '../hooks/useSlabGameState';
@@ -16,7 +16,7 @@ import DifficultyIndicator from './DifficultyIndicator';
 import ScrollButton from './ScrollButton';
 import VictoryOverlay from './VictoryOverlay';
 import { useNavigation } from '../utils/navigation';
-import { getAllDates, isOfficialPuzzleId } from '../lib/puzzles';
+import { getOfficialPuzzleNumber, getOfficialPuzzleByNumber } from '../lib/puzzles';
 import { shareOrigin } from '../lib/puzzleLink';
 import { puzzleProgressService } from '../lib/puzzleProgress';
 import { ShareButton } from './ShareButton';
@@ -29,8 +29,8 @@ type SlabPuzzleProps = {
 };
 
 const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
-  const { goToPuzzle, goToArchive } = useNavigation();
-  const isCommunity = !isOfficialPuzzleId(puzzle.id);
+  const { goToPuzzleNumber, goToArchive } = useNavigation();
+  const puzzleNumber = getOfficialPuzzleNumber(puzzle.id);
   const location = useLocation();
   
   // Track puzzle start
@@ -102,49 +102,8 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
   }, []);
 
   const checkNextPuzzleAvailability = React.useCallback(async () => {
-    try {
-      const response = await getAllDates();
-      
-      if (response.success && response.dates.length > 0) {
-        const sortedDates = response.dates.sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
-        
-        const currentDate = new Date(puzzle.publish_date);
-        const currentDateStr = currentDate.toISOString().split('T')[0];
-        
-        // Try multiple date format comparisons
-        const currentDateStrAlt = puzzle.publish_date.split('T')[0];
-        
-        let currentIndex = sortedDates.findIndex(date => date === currentDateStr);
-        if (currentIndex === -1) {
-          currentIndex = sortedDates.findIndex(date => date === currentDateStrAlt);
-        }
-        if (currentIndex === -1) {
-          // Try comparing with the original publish_date
-          currentIndex = sortedDates.findIndex(date => date === puzzle.publish_date);
-        }
-        
-        // Check if there's a next puzzle
-        const hasNextInArray = currentIndex !== -1 && currentIndex < sortedDates.length - 1;
-        
-        if (hasNextInArray) {
-          // Get the next puzzle's date
-          const nextPuzzleDateStr = sortedDates[currentIndex + 1];
-          
-          // Only show next puzzle button if the next puzzle is today or earlier (in UTC)
-          // This matches the logic used in LevelSelect.tsx for consistency
-          const hasNext = isTodayOrBefore(nextPuzzleDateStr);
-          setHasNextPuzzle(hasNext);
-        } else {
-          setHasNextPuzzle(false);
-        }
-      } else {
-        setHasNextPuzzle(false);
-      }
-    } catch (error) {
-      console.error('Error checking next puzzle availability:', error);
-      setHasNextPuzzle(false);
-    }
-  }, [puzzle.publish_date]);
+    setHasNextPuzzle(puzzleNumber !== null && getOfficialPuzzleByNumber(puzzleNumber + 1) !== undefined);
+  }, [puzzleNumber]);
 
   // Track previous hasWon value to detect transitions (false -> true = new win)
   const prevHasWonRef = React.useRef(false);
@@ -438,10 +397,6 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
   });
 
 
-  const formatDate = (dateString: string): string => {
-    return formatDateUTC(dateString);
-  };
-
   // Helper function to check if a slab is part of the puzzle definition
   const isSlabInPuzzleDefinition = React.useCallback((slab: SlabData): boolean => {
     // Deserialize puzzle examples if needed
@@ -502,77 +457,19 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
 
   const handleVictoryNextPuzzle = async () => {
     setShowVictoryOverlay(false);
-    
-    try {
-      // Get all available puzzle dates
-      const response = await getAllDates();
-      
-      if (response.success && response.dates.length > 0) {
-        // Sort dates in ascending order (oldest first)
-        const sortedDates = response.dates.sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
-        
-        // Find the current puzzle's date
-        const currentDate = new Date(puzzle.publish_date);
-        const currentDateStr = currentDate.toISOString().split('T')[0];
-        
-        // Try multiple date format comparisons
-        const currentDateStrAlt = puzzle.publish_date.split('T')[0];
-        
-        let currentIndex = sortedDates.findIndex(date => date === currentDateStr);
-        if (currentIndex === -1) {
-          currentIndex = sortedDates.findIndex(date => date === currentDateStrAlt);
-        }
-        if (currentIndex === -1) {
-          // Try comparing with the original publish_date
-          currentIndex = sortedDates.findIndex(date => date === puzzle.publish_date);
-        }
-        
-        if (currentIndex !== -1 && currentIndex < sortedDates.length - 1) {
-          // Get the next puzzle's date
-          const nextDateStr = sortedDates[currentIndex + 1];
-          
-          // Only navigate to the next puzzle if it's today or earlier (in UTC)
-          // This matches the logic used in LevelSelect.tsx for consistency
-          if (isTodayOrBefore(nextDateStr)) {
-            const nextDate = new Date(nextDateStr);
-            goToPuzzle(nextDate);
-          } else {
-            // Next puzzle is in the future, go to archive instead
-            goToArchive();
-          }
-        } else {
-          // No next puzzle available, go to archive
-          goToArchive();
-        }
-      } else {
-        // No puzzles available, go to archive
-        goToArchive();
-      }
-    } catch (error) {
-      console.error('Error finding next puzzle:', error);
-      // Fallback to archive
+    if (puzzleNumber !== null && getOfficialPuzzleByNumber(puzzleNumber + 1)) {
+      goToPuzzleNumber(puzzleNumber + 1);
+    } else {
       goToArchive();
     }
   };
 
   const handleShare = async () => {
-    // Get the current URL path
-    let path = location.pathname;
-
-    // If the path contains "today" and the puzzle is today, convert to date format
-    if (path.includes('/puzzle/today')) {
-      const puzzleDate = new Date(puzzle.publish_date);
-      if (isTodayUTC(puzzleDate)) {
-        const dateStr = puzzleDate.toISOString().split('T')[0];
-        path = `/puzzle/${dateStr}`;
-      }
-    }
-
-    // A community puzzle's data lives in the fragment, so keep it.
-    if (isCommunity) {
-      path += location.hash;
-    }
-
+    // Official puzzles share as /puzzle/<number>; a community puzzle's data
+    // lives in the fragment, so its link is the current URL.
+    const path = puzzleNumber !== null
+      ? `/puzzle/${puzzleNumber}`
+      : location.pathname + location.hash;
     await sharePuzzleLink(`${shareOrigin()}${path}`, puzzle.name);
   };
 
@@ -617,7 +514,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
         </div>
         <div className="flex items-center gap-3">
           <div className="text-sm text-gray-600">
-            {isCommunity ? 'Community puzzle' : formatDate(puzzle.publish_date)}
+            {puzzleNumber !== null ? `Puzzle #${puzzleNumber}` : 'Community puzzle'}
           </div>
           <ShareButton
             onClick={handleShare}
