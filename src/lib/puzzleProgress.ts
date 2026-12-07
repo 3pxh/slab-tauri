@@ -7,14 +7,54 @@ const STORAGE_KEY = 'slab.progress.v1'
 
 type ProgressStore = Record<string, PuzzleProgress>
 
+// A puzzle is failed when every guess is used without a win. Failed puzzles
+// reset to fresh this long after the failure, so they can be tried again.
+export const FAILED_RESET_DAYS = 30
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** When the puzzle was failed, or null if it isn't failed. */
+type FailureFields = Pick<PuzzleProgress, 'trophies' | 'last_played_at' | 'updated_at'> & {
+  custom_data?: { hasWon?: boolean; remainingGuesses?: number; failedAt?: string }
+}
+
+export function failedAt(p: FailureFields | null | undefined): Date | null {
+  if (!p || (p.trophies ?? 0) >= 1) return null
+  const data = p.custom_data
+  if (!data || data.hasWon || data.remainingGuesses !== 0) return null
+  // Progress saved before failedAt existed falls back to when it was last played.
+  const when = new Date(data.failedAt || p.last_played_at || p.updated_at || 0)
+  return isNaN(when.getTime()) ? new Date(0) : when
+}
+
+/** Whole days (at least 1) until a failed puzzle resets; null if not failed. */
+export function daysUntilReset(p: FailureFields | null | undefined, now = Date.now()): number | null {
+  const when = failedAt(p)
+  if (!when) return null
+  return Math.max(1, Math.ceil((when.getTime() + FAILED_RESET_DAYS * DAY_MS - now) / DAY_MS))
+}
+
+function isExpiredFailure(p: PuzzleProgress, now: number): boolean {
+  const when = failedAt(p)
+  return !!when && now - when.getTime() >= FAILED_RESET_DAYS * DAY_MS
+}
+
 function readStore(): ProgressStore {
+  let store: ProgressStore
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     const parsed = raw ? JSON.parse(raw) : {}
-    return parsed && typeof parsed === 'object' ? parsed : {}
+    store = parsed && typeof parsed === 'object' ? parsed : {}
   } catch {
     return {}
   }
+  // Drop failures old enough to reset, so the puzzle starts over.
+  const now = Date.now()
+  const expired = Object.keys(store).filter(id => isExpiredFailure(store[id], now))
+  if (expired.length > 0) {
+    for (const id of expired) delete store[id]
+    writeStore(store)
+  }
+  return store
 }
 
 function writeStore(store: ProgressStore): void {
@@ -155,6 +195,11 @@ export class PuzzleProgressService {
       last_played_at: now,
       created_at: existing?.created_at ?? now,
       updated_at: now,
+    }
+    // Stamp the moment the puzzle becomes failed; the reset counts from it.
+    // (Every save carries the existing custom_data forward, so the stamp sticks.)
+    if (data.custom_data && !data.custom_data.failedAt && failedAt(data)) {
+      data.custom_data.failedAt = now
     }
     store[progress.puzzle_id] = data
     writeStore(store)

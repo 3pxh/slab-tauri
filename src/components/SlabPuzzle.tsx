@@ -18,7 +18,7 @@ import VictoryOverlay from './VictoryOverlay';
 import { useNavigation } from '../utils/navigation';
 import { getOfficialPuzzleNumber, getOfficialPuzzleByNumber } from '../lib/puzzles';
 import { shareOrigin } from '../lib/puzzleLink';
-import { puzzleProgressService } from '../lib/puzzleProgress';
+import { daysUntilReset, FAILED_RESET_DAYS, puzzleProgressService } from '../lib/puzzleProgress';
 import { ShareButton } from './ShareButton';
 
 
@@ -842,6 +842,10 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
         hasWon={hasWon}
         totalCorrect={optimisticTotalCorrect}
         attempts={optimisticAttempts}
+        resetInDays={
+          // Progress may still be syncing right after the last guess.
+          !hasWon && remainingGuesses === 0 ? (daysUntilReset(progress) ?? FAILED_RESET_DAYS) : null
+        }
       />
 
 

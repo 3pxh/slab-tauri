@@ -16,6 +16,8 @@ type VictoryOverlayProps = {
   hasWon?: boolean;
   totalCorrect?: number | null;
   attempts?: number;
+  // Days until a failed puzzle resets (null when it isn't failed).
+  resetInDays?: number | null;
 };
 
 const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
@@ -32,7 +34,8 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
   slabsCount,
   hasWon = false,
   totalCorrect = null,
-  attempts = 0
+  attempts = 0,
+  resetInDays = null
 }) => {
   const [showRule, setShowRule] = React.useState(false);
 
@@ -109,8 +112,13 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                 You've used all your guesses for {puzzleName}
               </p>
               {totalCorrect !== null && totalCorrect !== undefined && maxPossible > 0 && (
-                <p className="text-lg text-gray-600 mb-6">
+                <p className="text-lg text-gray-600 mb-4">
                   You got {totalCorrect} of {maxPossible} slabs correct
+                </p>
+              )}
+              {resetInDays !== null && (
+                <p className="text-sm text-gray-500 mb-6">
+                  This puzzle resets in {resetInDays} day{resetInDays !== 1 ? 's' : ''}, so you can try it again from scratch.
                 </p>
               )}
             </div>

@@ -136,6 +136,8 @@ export interface SerializedSlab {
 // Custom data structure for puzzle progress (as stored)
 export interface PuzzleProgressCustomData {
   hasWon?: boolean;
+  // When every guess was used without a win (ISO time).
+  failedAt?: string;
   savedSlabs?: SerializedSlab[];
   archivedSlabs?: SerializedSlab[];
   remainingGuesses?: number;
@@ -151,6 +153,8 @@ export interface PuzzleProgressCustomData {
 // Custom data structure for puzzle progress (as returned to game state after deserialization)
 export interface PuzzleProgressCustomDataDeserialized {
   hasWon?: boolean;
+  // When every guess was used without a win (ISO time).
+  failedAt?: string;
   savedSlabs?: SlabData[];
   archivedSlabs?: SlabData[];
   remainingGuesses?: number;

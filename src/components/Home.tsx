@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import AppHeader from './AppHeader';
 import { analytics } from '../utils/analytics';
 import { OFFICIAL_PUZZLES, Puzzle, getOfficialPuzzleNumber } from '../lib/puzzles';
-import { puzzleProgressService } from '../lib/puzzleProgress';
+import { daysUntilReset, puzzleProgressService } from '../lib/puzzleProgress';
 import DifficultyIndicator from './DifficultyIndicator';
 import { useNavigation } from '../utils/navigation';
 import { DebugLogDisplay } from './DebugLog';
@@ -15,20 +15,38 @@ const WELCOME_SCREEN_SEEN_KEY = 'slab_welcome_screen_seen';
 
 interface HomeProps {}
 
-// The first official puzzle (oldest first) without a trophy; the newest one
-// once everything is solved.
-function solvedIds(): Set<string> {
-  return new Set(puzzleProgressService.getAllProgressNow().filter(p => p.trophies >= 1).map(p => p.puzzle_id));
+interface NextPuzzle {
+  puzzle: Puzzle;
+  // Set when every unsolved puzzle is failed: this one resets soonest.
+  resetInDays: number | null;
 }
 
-function findNextPuzzle(): Puzzle {
-  const solved = solvedIds();
-  return OFFICIAL_PUZZLES.find(p => !solved.has(p.id)) ?? OFFICIAL_PUZZLES[0];
+// The first puzzle in play order that is neither solved nor failed. If only
+// failed ones are left, the one that resets soonest; once everything is
+// solved, #1 again.
+function findNextPuzzle(): NextPuzzle {
+  const progress = new Map(puzzleProgressService.getAllProgressNow().map(p => [p.puzzle_id, p]));
+  const unsolved = OFFICIAL_PUZZLES.filter(p => (progress.get(p.id)?.trophies ?? 0) < 1);
+  const playable = unsolved.find(p => daysUntilReset(progress.get(p.id)) === null);
+  if (playable) return { puzzle: playable, resetInDays: null };
+  if (unsolved.length > 0) {
+    const [soonest] = unsolved
+      .map(p => ({ puzzle: p, resetInDays: daysUntilReset(progress.get(p.id)) }))
+      .sort((a, b) => (a.resetInDays ?? 0) - (b.resetInDays ?? 0));
+    return soonest;
+  }
+  return { puzzle: OFFICIAL_PUZZLES[0], resetInDays: null };
 }
 
-function solvedCountNow(): number {
-  const solved = solvedIds();
-  return OFFICIAL_PUZZLES.filter(p => solved.has(p.id)).length;
+function progressCountsNow(): { solved: number; failed: number } {
+  const progress = new Map(puzzleProgressService.getAllProgressNow().map(p => [p.puzzle_id, p]));
+  let solved = 0, failed = 0;
+  for (const p of OFFICIAL_PUZZLES) {
+    const pr = progress.get(p.id);
+    if ((pr?.trophies ?? 0) >= 1) solved++;
+    else if (daysUntilReset(pr) !== null) failed++;
+  }
+  return { solved, failed };
 }
 
 const Home: React.FC<HomeProps> = () => {
@@ -39,7 +57,8 @@ const Home: React.FC<HomeProps> = () => {
     () => !Object.keys(localStorage).some(k => k.startsWith(WELCOME_SCREEN_SEEN_KEY))
   );
   const [isNavigatingToTutorial, setIsNavigatingToTutorial] = React.useState(false);
-  const [nextPuzzle] = React.useState<Puzzle>(findNextPuzzle);
+  const [{ puzzle: nextPuzzle, resetInDays }] = React.useState<NextPuzzle>(findNextPuzzle);
+  const [{ solved: solvedCount, failed: failedCount }] = React.useState(progressCountsNow);
 
   React.useEffect(() => {
     analytics.homeViewed();
@@ -66,7 +85,6 @@ const Home: React.FC<HomeProps> = () => {
     );
   }
 
-  const solvedCount = nextPuzzle ? solvedCountNow() : 0;
   const allSolved = solvedCount === OFFICIAL_PUZZLES.length;
   const nextNumber = nextPuzzle ? getOfficialPuzzleNumber(nextPuzzle.id) : null;
   const isWeb = typeof window !== 'undefined' && !('__TAURI_INTERNALS__' in window);
@@ -98,11 +116,16 @@ const Home: React.FC<HomeProps> = () => {
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-sm font-medium text-blue-100">
-              {allSolved ? 'All solved — play again' : 'Next puzzle'}
+              {allSolved ? 'All solved — play again' : resetInDays !== null ? 'Failed' : 'Next puzzle'}
               {nextNumber !== null && ` · #${nextNumber}`}
             </div>
             <div className="text-2xl font-bold truncate">{nextPuzzle?.name ?? ' '}</div>
-            {nextPuzzle?.difficulty && (
+            {resetInDays !== null && (
+              <div className="mt-0.5 text-sm text-blue-100">
+                Resets in {resetInDays} day{resetInDays !== 1 ? 's' : ''} so you can try again
+              </div>
+            )}
+            {nextPuzzle?.difficulty && resetInDays === null && (
               <div className="mt-1.5">
                 <DifficultyIndicator difficulty={nextPuzzle.difficulty} size="medium" onDark />
               </div>
@@ -112,7 +135,10 @@ const Home: React.FC<HomeProps> = () => {
         <div className="mt-4">
           <div className="flex justify-between text-xs text-blue-100 mb-1">
             <span>Progress</span>
-            <span>{solvedCount} of {OFFICIAL_PUZZLES.length} solved</span>
+            <span>
+              {solvedCount} of {OFFICIAL_PUZZLES.length} solved
+              {failedCount > 0 && ` · ${failedCount} failed`}
+            </span>
           </div>
           <div className="h-1.5 rounded-full bg-white/25 overflow-hidden">
             <div className="h-full bg-white rounded-full" style={{ width: `${(solvedCount / OFFICIAL_PUZZLES.length) * 100}%` }} />

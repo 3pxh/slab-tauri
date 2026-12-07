@@ -2,7 +2,7 @@ import React from 'react';
 import { FiAward, FiCheck } from 'react-icons/fi';
 import { useNavigationType } from 'react-router';
 import { DIFFICULTY_LABELS, OFFICIAL_PUZZLES, Puzzle } from '../lib/puzzles';
-import { puzzleProgressService } from '../lib/puzzleProgress';
+import { daysUntilReset, FAILED_RESET_DAYS, puzzleProgressService } from '../lib/puzzleProgress';
 import AppHeader from './AppHeader';
 import DifficultyIndicator from './DifficultyIndicator';
 import Slab, { COLORS, deserializeSlab, SlabData } from './Slab';
@@ -34,7 +34,11 @@ const LevelSelect: React.FC = () => {
     []
   );
   const solvedCount = OFFICIAL_PUZZLES.filter(p => (progressById.get(p.id)?.trophies ?? 0) > 0).length;
-  const nextIndex = OFFICIAL_PUZZLES.findIndex(p => !((progressById.get(p.id)?.trophies ?? 0) > 0));
+  // Failed puzzles are skipped until they reset.
+  const nextIndex = OFFICIAL_PUZZLES.findIndex(p => {
+    const progress = progressById.get(p.id);
+    return !((progress?.trophies ?? 0) > 0) && daysUntilReset(progress) === null;
+  });
 
   // Open at the next unsolved puzzle (going "back" restores the old position instead).
   React.useEffect(() => {
@@ -86,6 +90,7 @@ const LevelSelect: React.FC = () => {
                   const attempts = progress?.attempts ?? 0;
                   const totalCorrect = progress?.total_correct;
                   const showScore = totalCorrect !== null && totalCorrect !== undefined && attempts > 0;
+                  const resetInDays = daysUntilReset(progress);
 
                   return (
                     <button
@@ -121,7 +126,15 @@ const LevelSelect: React.FC = () => {
                                 ))}
                               </span>
                             ) : null}
-                            {showScore && (
+                            {resetInDays !== null && (
+                      <span
+                        className="text-red-600 font-medium whitespace-nowrap"
+                        title={`Failed puzzles reset ${FAILED_RESET_DAYS} days after the last guess`}
+                      >
+                        Failed · resets in {resetInDays}d
+                      </span>
+                    )}
+                    {showScore && (
                               <span className="tabular-nums">{totalCorrect}/{5 * attempts}</span>
                             )}
                           </div>
