@@ -4,6 +4,7 @@ import { FiAward, FiEye, FiArrowRight, FiArchive, FiX } from 'react-icons/fi';
 type VictoryOverlayProps = {
   isOpen: boolean;
   onKeepPlaying: () => void;
+  onRevealRule: () => void;
   onNextPuzzle: () => void;
   onGoToArchive: () => void;
   remainingGuesses: number;
@@ -20,6 +21,7 @@ type VictoryOverlayProps = {
 const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
   isOpen,
   onKeepPlaying,
+  onRevealRule,
   onNextPuzzle,
   onGoToArchive,
   remainingGuesses,
@@ -70,11 +72,10 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                 You got a victory badge!
               </h1>
               <p className="text-lg text-gray-600 mb-6">
-                Can you get the rest?
+                You have {remainingGuesses} more guess{remainingGuesses !== 1 ? 'es' : ''}. Each perfect round earns another badge.
               </p>
             </div>
 
-            {/* Keep Guessing Button */}
             <div className="space-y-3">
               <button
                 onClick={onKeepPlaying}
@@ -83,6 +84,20 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                 <FiArrowRight size={20} />
                 Keep Guessing
               </button>
+              <button
+                onClick={() => {
+                  // Open straight onto the rule once the overlay switches to the solved view.
+                  setShowRule(true);
+                  onRevealRule();
+                }}
+                className="w-full border-2 border-blue-500 text-blue-600 hover:bg-blue-50 font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
+              >
+                <FiEye size={20} />
+                Reveal the Rule
+              </button>
+              <p className="text-sm text-gray-500">
+                Revealing the rule ends the puzzle. No more badges.
+              </p>
             </div>
           </>
         ) : didNotWin ? (

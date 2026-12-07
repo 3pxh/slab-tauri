@@ -82,6 +82,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
     handleIndividualGuessSubmit,
     handleProceedToNext,
     handleWinNext,
+    handleRevealRule,
     handleColorblindModeToggle,
     handleToggleArchivedSlabs,
     reorderSlabs,
@@ -829,6 +830,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
       <VictoryOverlay
         isOpen={showVictoryOverlay}
         onKeepPlaying={handleVictoryKeepPlaying}
+        onRevealRule={handleRevealRule}
         onNextPuzzle={handleVictoryNextPuzzle}
         onGoToArchive={goToArchive}
         remainingGuesses={remainingGuesses}

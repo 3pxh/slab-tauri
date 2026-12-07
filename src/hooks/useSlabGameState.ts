@@ -62,6 +62,8 @@ export interface SlabGameActions {
   handleIndividualGuessSubmit: (isStar: boolean) => Promise<boolean>;
   handleProceedToNext: () => Promise<void>;
   handleWinNext: () => Promise<void>;
+  // Ends the puzzle early (after a win) so the rule can be shown.
+  handleRevealRule: () => void;
   handleCloseIndividualGuess: () => void;
   
   // UI controls
@@ -1070,6 +1072,15 @@ export function useSlabGameState(puzzle: Puzzle, onPerfectGuess?: () => void): S
     })();
   }, [currentGuessIndex, slabsToGuess, guessCorrectCount, remainingGuesses, allSlabs, puzzle, incrementAttempts, updateCustomData, markCompleted, addTrophy, addToTotalCorrect, onPerfectGuess]);
 
+  // Give up the remaining guesses to see the rule. Only offered after a win;
+  // seeing the rule while guesses remain would make the other badges free.
+  const handleRevealRule = useCallback(() => {
+    setRemainingGuesses(0);
+    updateCustomData(puzzle.id, { remainingGuesses: 0 }).catch(error => {
+      console.error('Failed to save revealed rule:', error);
+    });
+  }, [puzzle.id, updateCustomData]);
+
   const handleGuessSubmit = useCallback(async (results: any[]) => {
     const filteredHidden = getFilteredHiddenExamples();
     let allCorrect = true;
@@ -1252,6 +1263,7 @@ export function useSlabGameState(puzzle: Puzzle, onPerfectGuess?: () => void): S
     handleIndividualGuessSubmit,
     handleProceedToNext,
     handleWinNext,
+    handleRevealRule,
     handleCloseIndividualGuess,
     handleColorblindModeToggle,
     handleToggleArchivedSlabs,
