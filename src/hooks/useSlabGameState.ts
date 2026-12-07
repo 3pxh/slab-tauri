@@ -907,7 +907,21 @@ export function useSlabGameState(puzzle: Puzzle, onPerfectGuess?: () => void): S
     setSlabsToGuess(filteredHidden);
     setLastGuessResult(null);
     setIsInGuessSession(true);
-  }, [remainingGuesses, getFilteredHiddenExamples]);
+
+    // Save the round as soon as it starts: leaving and coming back resumes it
+    // rather than throwing it away.
+    updateCustomData(puzzle.id, {
+      savedSlabs: allSlabs,
+      remainingGuesses,
+      hasWon: hasWonRef.current,
+      isInIndividualGuessMode: true,
+      currentGuessIndex: 0,
+      guessCorrectCount: 0,
+      guessIncorrectCount: 0,
+      slabsToGuess: filteredHidden,
+      lastGuessResult: null,
+    }).catch(error => console.error('Failed to save guess round:', error));
+  }, [remainingGuesses, getFilteredHiddenExamples, updateCustomData, puzzle.id, allSlabs]);
 
   const handleCloseOverlay = useCallback(() => {
     setShowGuessOverlay(false);
@@ -947,13 +961,28 @@ export function useSlabGameState(puzzle: Puzzle, onPerfectGuess?: () => void): S
     // Store the result for use in proceedToNext
     setLastGuessResult(isCorrect);
 
+    // Lock the answer in right away. The saved state has already moved past
+    // this slab (as if Next were pressed), so leaving and coming back can't
+    // undo or re-answer it.
+    updateCustomData(puzzle.id, {
+      savedSlabs: [currentSlab, ...allSlabs],
+      remainingGuesses,
+      hasWon: hasWonRef.current,
+      isInIndividualGuessMode: true,
+      currentGuessIndex: currentGuessIndex + 1,
+      guessCorrectCount: guessCorrectCount + (isCorrect ? 1 : 0),
+      guessIncorrectCount: guessIncorrectCount + (isCorrect ? 0 : 1),
+      slabsToGuess,
+      lastGuessResult: null,
+    }).catch(error => console.error('Failed to save guess:', error));
+
     // Track analytics
     analytics.guessMade(puzzle, 3 - remainingGuesses + 1, isCorrect);
 
     // Return the result without moving to next slab or adding to main list yet
     // The component will handle showing the confirmation and then call proceedToNext
     return isCorrect;
-  }, [currentGuessIndex, slabsToGuess, getSlabKey, evaluationResults, remainingGuesses, puzzle, evaluateSlab]);
+  }, [currentGuessIndex, slabsToGuess, getSlabKey, evaluationResults, remainingGuesses, puzzle, evaluateSlab, updateCustomData, allSlabs, guessCorrectCount, guessIncorrectCount]);
 
   const handleProceedToNext = useCallback(async () => {
     if (currentGuessIndex >= slabsToGuess.length) {
