@@ -69,6 +69,20 @@ export function clearMyPuzzles(): void {
   localStorage.removeItem(STORAGE_KEY);
 }
 
+// The puzzle last edited in the builder, so "Make a puzzle" can offer to continue it.
+const LAST_EDITED_KEY = 'slab.myPuzzles.lastEdited';
+
+export function setLastEditedPuzzle(id: string): void {
+  localStorage.setItem(LAST_EDITED_KEY, id);
+}
+
+/** The puzzle last edited, if it still has work not in a link (a draft, or changed since linking). */
+export function getUnfinishedPuzzle(): MyPuzzle | undefined {
+  const id = localStorage.getItem(LAST_EDITED_KEY);
+  const p = id ? getMyPuzzle(id) : undefined;
+  return p && puzzleStatus(p) !== 'linked' ? p : undefined;
+}
+
 export function newMyPuzzleId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()

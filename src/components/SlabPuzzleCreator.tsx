@@ -10,7 +10,8 @@ import { FiAlertTriangle, FiArrowDown, FiArrowUp, FiCheck, FiChevronLeft, FiChev
 import AppHeader from './AppHeader';
 import { Puzzle, OFFICIAL_PUZZLES, DIFFICULTY_LABELS } from '../lib/puzzles';
 import { createPuzzleLink, readPuzzleLink } from '../lib/puzzleLink';
-import { SavedDraft, SlabRole, getMyPuzzle, newMyPuzzleId, saveMyPuzzle } from '../lib/myPuzzles';
+import { SavedDraft, SlabRole, getMyPuzzle, getUnfinishedPuzzle, newMyPuzzleId, puzzleStatus, saveMyPuzzle, setLastEditedPuzzle } from '../lib/myPuzzles';
+import { useNavigate } from 'react-router';
 import { FULL_GUESS_POOL, MIN_GUESS_POOL, guessBatchSizes } from '../lib/guessBatches';
 import SlabMaker from './SlabMaker';
 import SlabComponent, { SlabData, COLORS, createSlab, serializeSlab, deserializeSlab } from './Slab';
@@ -319,6 +320,8 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
   );
 
   // Entries saved before drafts existed only have their link: rebuild from it.
+  // Nothing is autosaved until that has loaded.
+  const [loaded, setLoaded] = React.useState(() => !(editing && !editing.draft));
   React.useEffect(() => {
     if (!editing || editing.draft || !editing.url) return;
     (async () => {
@@ -328,6 +331,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
         setDraft(d);
         setSavedKey(saveKey(d));
         setLink({ url: editing.url!, key: linkKey(d) });
+        setLoaded(true);
       } catch (error) {
         setLoadError(error instanceof Error ? error.message : 'Could not open this puzzle');
       }
@@ -548,6 +552,15 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
   const isDirty = savedKey !== currentSaveKey;
   const linkCurrent = !!link && link.key === linkKey(draft);
 
+  // The draft as the builder opened (blank or prefilled). It isn't saved until
+  // something changes, so just opening the builder doesn't make drafts.
+  const initialKeyRef = React.useRef(currentSaveKey);
+  const mountedRef = React.useRef(true);
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
   const persist = (extra: { url?: string; linkedKey?: string } = {}) => {
     const id = savedId ?? newMyPuzzleId();
     const existing = getMyPuzzle(id);
@@ -567,12 +580,42 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
       linkedKey,
       linkStale: url ? linkedKey !== linkKey(draft) : undefined,
     });
+    setLastEditedPuzzle(id);
+    if (!mountedRef.current) return;
     setSavedId(id);
     setSavedKey(currentSaveKey);
     setIsPrefilled(false);
     // Reloading the page reopens this puzzle.
     if (!savedId) window.history.replaceState(window.history.state, '', `/create?edit=${encodeURIComponent(id)}`);
   };
+
+  // Autosave: shortly after changes stop, and right away when leaving the
+  // builder or when the app goes to the background.
+  const shouldSave = loaded && isDirty && (!!savedId || currentSaveKey !== initialKeyRef.current);
+  const persistRef = React.useRef(persist);
+  persistRef.current = persist;
+  const shouldSaveRef = React.useRef(shouldSave);
+  shouldSaveRef.current = shouldSave;
+  React.useEffect(() => {
+    if (!shouldSave) return;
+    const timer = setTimeout(() => persistRef.current(), 700);
+    return () => clearTimeout(timer);
+  }, [shouldSave, currentSaveKey]);
+  React.useEffect(() => {
+    const flush = () => { if (shouldSaveRef.current) persistRef.current(); };
+    const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onHide);
+      flush();
+    };
+  }, []);
+
+  // Offer to continue the puzzle last worked on, if it isn't finished.
+  const navigate = useNavigate();
+  const [unfinished, setUnfinished] = React.useState(() => (editing ? undefined : getUnfinishedPuzzle()));
 
   const handleCreate = async () => {
     setIsCreating(true);
@@ -650,7 +693,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
     <div className="flex flex-wrap gap-x-3 gap-y-2">{list.map((e, i) => renderCard(e, firstPos === undefined ? undefined : firstPos + i))}</div>
   );
 
-  const saveStatus = !savedId ? 'Not saved yet' : isDirty ? 'Unsaved changes' : 'Saved';
+  const saveStatus = shouldSave ? 'Saving…' : savedId ? 'Saved to My puzzles' : 'Saves automatically once you start';
 
   return (
     <div className="w-full max-w-2xl mx-auto p-4 pb-16">
@@ -668,11 +711,35 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
         <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800">{loadError}</div>
       )}
 
+      {unfinished && !savedId && (
+        <div className="mb-4 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
+          <div>
+            You were working on <strong>{unfinished.name}</strong>
+            {puzzleStatus(unfinished) === 'stale' ? ', which has changes its link doesn’t include yet.' : ', a draft.'} Pick up where you left off?
+          </div>
+          <div className="mt-2.5 flex gap-2">
+            <button
+              onClick={() => navigate(`/create?edit=${encodeURIComponent(unfinished.id)}`)}
+              className="px-3 py-1.5 rounded-lg bg-amber-500 text-white font-semibold hover:bg-amber-600"
+            >
+              Continue it
+            </button>
+            <button onClick={() => setUnfinished(undefined)} className="px-3 py-1.5 rounded-lg bg-white border border-amber-200 font-semibold hover:bg-amber-100">
+              Start a new one
+            </button>
+          </div>
+        </div>
+      )}
+
       {isPrefilled && (
         <div className="mb-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-blue-50 border border-blue-200 text-sm text-blue-900">
           <span>Prefilled with <strong>{PREFILL?.name}</strong> so you can try the builder.</span>
           <button
-            onClick={() => { setDraft(blankDraft()); setIsPrefilled(false); setTestNote(null); poolUsedRef.current = new Set(); }}
+            onClick={() => {
+              const blank = blankDraft();
+              initialKeyRef.current = saveKey(blank);
+              setDraft(blank); setIsPrefilled(false); setTestNote(null); poolUsedRef.current = new Set();
+            }}
             className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-white border border-blue-200 font-semibold hover:bg-blue-100"
           >
             Start blank
@@ -848,13 +915,6 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
               </span>
               <span className="text-gray-600">{saveStatus}</span>
             </div>
-            <button
-              onClick={() => persist()}
-              disabled={!!savedId && !isDirty}
-              className="flex-shrink-0 px-4 py-2 rounded-lg bg-white border border-gray-300 font-semibold text-gray-800 hover:bg-gray-100 disabled:text-gray-400 disabled:cursor-default"
-            >
-              {savedId && !isDirty ? 'Saved' : 'Save draft'}
-            </button>
           </div>
 
           <button
@@ -864,7 +924,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
           >
             {isCreating ? 'Checking the puzzle…' : linkCurrent ? 'Link is up to date' : link ? 'Create a new link with these changes' : 'Create puzzle link'}
           </button>
-          <p className="mt-2 text-xs text-gray-500 text-center">Creating a link also saves the puzzle. Links already shared keep the version they were made from.</p>
+          <p className="mt-2 text-xs text-gray-500 text-center">Links already shared keep the version they were made from.</p>
 
           {createErrors.length > 0 && (
             <div className="mt-3 p-3 rounded-xl text-sm bg-red-50 text-red-800 border border-red-200">
