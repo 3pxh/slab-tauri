@@ -1,34 +1,51 @@
-/* Slab animation keyframes */
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  10%, 30%, 50%, 70%, 90% { transform: translateX(-2px); }
-  20%, 40%, 60%, 80% { transform: translateX(2px); }
+/* Guess feedback. The slab itself never moves or scales: transforming it
+   re-rasterizes the 1px seams between cells and they flicker. Motion goes on
+   a ring around the slab and on the verdict label instead. */
+
+/* A ring that flashes in at the slab's edge and settles. Color comes from
+   the --ring custom property. */
+@keyframes guess-ring {
+  0%   { box-shadow: 0 0 0 0 var(--ring), 0 0 0 0 var(--ring); opacity: 1; }
+  40%  { box-shadow: 0 0 0 6px var(--ring), 0 0 0 14px transparent; }
+  100% { box-shadow: 0 0 0 4px var(--ring), 0 0 0 0 transparent; }
 }
 
-@keyframes sparkle {
-  0%, 100% { 
-    transform: scale(1) rotate(0deg);
-    filter: brightness(1);
-  }
-  25% { 
-    transform: scale(1.05) rotate(1deg);
-    filter: brightness(1.2);
-  }
-  50% { 
-    transform: scale(1.1) rotate(0deg);
-    filter: brightness(1.4);
-  }
-  75% { 
-    transform: scale(1.05) rotate(-1deg);
-    filter: brightness(1.2);
-  }
+.guess-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  pointer-events: none;
+  animation: guess-ring 0.45s ease-out forwards;
 }
+.guess-ring-right { --ring: #22c55e; }
+.guess-ring-wrong { --ring: #ef4444; }
 
-/* Animation classes */
-.slab-shake {
-  animation: shake 0.5s ease-in-out;
+/* Verdict label: pops in when right, shakes side to side when wrong. */
+@keyframes verdict-pop {
+  0%   { transform: scale(0.6); opacity: 0; }
+  60%  { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
 }
+@keyframes verdict-shake {
+  0%   { transform: translateX(0); opacity: 0; }
+  15%  { opacity: 1; }
+  20%  { transform: translateX(-8px); }
+  40%  { transform: translateX(7px); }
+  60%  { transform: translateX(-5px); }
+  80%  { transform: translateX(3px); }
+  100% { transform: translateX(0); opacity: 1; }
+}
+.verdict-right { animation: verdict-pop 0.35s ease-out both; }
+.verdict-wrong { animation: verdict-shake 0.45s ease-out both; }
 
-.slab-sparkle {
-  animation: sparkle 0.8s ease-in-out;
+/* The ★ / ✕ badge on the slab appears just after the verdict. */
+@keyframes badge-in {
+  0%   { transform: scale(0); }
+  70%  { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+.badge-in { animation: badge-in 0.3s ease-out 0.1s both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .guess-ring, .verdict-right, .verdict-wrong, .badge-in { animation-duration: 1ms; animation-delay: 0s; }
 }

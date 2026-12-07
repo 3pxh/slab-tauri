@@ -667,7 +667,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
                         ) : evaluationResult ? (
                           <FiStar size={16} className="fill-yellow-400 text-yellow-500" />
                         ) : (
-                          <FiX size={16} className="text-red-500" />
+                          <FiX size={16} className="text-gray-500" />
                         )}
                       </div>
                       {/* Archive button */}
@@ -780,7 +780,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
                           ) : evaluationResult ? (
                             <FiStar size={16} className="fill-yellow-400 text-yellow-500" />
                           ) : (
-                            <FiX size={16} className="text-red-500" />
+                            <FiX size={16} className="text-gray-500" />
                           )}
                         </div>
                         {/* Action buttons - only show when selected */}

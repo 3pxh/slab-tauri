@@ -1,5 +1,5 @@
 import React from 'react';
-import { FiStar, FiX, FiArrowRight, FiCheck } from 'react-icons/fi';
+import { FiStar, FiX, FiArrowRight } from 'react-icons/fi';
 import { SlabData } from './Slab';
 import Slab from './Slab';
 import '../slabAnimations.css';
@@ -35,28 +35,15 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
 }) => {
   const [selectedGuess, setSelectedGuess] = React.useState<'star' | 'not-star' | null>(null);
   const [guessSubmitted, setGuessSubmitted] = React.useState(false);
+  // Whether the player's guess was right (not whether the slab has a star).
   const [guessResult, setGuessResult] = React.useState<boolean | null>(null);
-  const [showAnimation, setShowAnimation] = React.useState(false);
 
   // Reset selection when slab changes
   React.useEffect(() => {
     setSelectedGuess(null);
     setGuessSubmitted(false);
     setGuessResult(null);
-    setShowAnimation(false);
   }, [currentSlab]);
-
-  // Trigger animation when guess result is set
-  React.useEffect(() => {
-    if (guessResult !== null) {
-      setShowAnimation(true);
-      // Remove animation class after animation completes
-      const timer = setTimeout(() => {
-        setShowAnimation(false);
-      }, 800); // Match the longest animation duration
-      return () => clearTimeout(timer);
-    }
-  }, [guessResult]);
 
   const handleGuessSelect = async (guess: 'star' | 'not-star') => {
     // If we're in the final results state, just close the session
@@ -93,7 +80,11 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
   };
 
   const progressText = `${currentIndex + 1} of ${totalSlabs}`;
-  const scoreText = `✓ ${correctCount} ✗ ${incorrectCount}`;
+  // Words, not ✓/✗: in this game ✕ means "no star", not "wrong".
+  const scoreText = `${correctCount} right · ${incorrectCount} wrong`;
+  const answered = guessSubmitted && guessResult !== null;
+  // The truth about the slab, worked out from the guess and whether it was right.
+  const slabIsStar = answered && ((selectedGuess === 'star') === guessResult);
   const guessAttemptNumber = levelAttempts + 1;
 
   return (
@@ -123,8 +114,8 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
             </div>
           </div>
         ) : (
-          /* Normal slab display with result overlay */
-          <div className={`w-48 h-48 relative ${showAnimation ? (guessResult ? 'slab-sparkle' : 'slab-shake') : ''}`}>
+          /* The slab never moves; a ring around it shows right (green) or wrong (red). */
+          <div className="w-48 h-48 relative">
             <Slab 
               slab={currentSlab} 
               size="medium" 
@@ -133,22 +124,21 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
               colorblindMode={colorblindMode}
               getColorblindOverlay={getColorblindOverlay}
             />
-            {/* Result overlay - show when guess is submitted */}
-            {guessSubmitted && guessResult !== null && (
-              <div className="absolute -top-4 -right-4 pointer-events-none">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center shadow-lg ${
-                  // Show star if: (user guessed star AND was correct) OR (user guessed not-star AND was wrong)
-                  (selectedGuess === 'star' && guessResult) || (selectedGuess === 'not-star' && !guessResult)
-                    ? 'bg-yellow-500 text-white' 
-                    : 'bg-red-500 text-white'
-                }`}>
-                  {(selectedGuess === 'star' && guessResult) || (selectedGuess === 'not-star' && !guessResult) ? (
-                    <FiStar size={16} className="fill-current" />
+            {answered && (
+              <>
+                <div className={`guess-ring ${guessResult ? 'guess-ring-right' : 'guess-ring-wrong'}`} />
+                {/* What the slab is: ★ or ✕, the same marks as the slab list */}
+                <div
+                  className="badge-in absolute -top-4 -right-4 pointer-events-none w-9 h-9 rounded-full flex items-center justify-center shadow-lg bg-white border-2 border-gray-200"
+                  aria-hidden="true"
+                >
+                  {slabIsStar ? (
+                    <FiStar size={20} className="fill-yellow-400 text-yellow-500" />
                   ) : (
-                    <FiX size={16} />
+                    <FiX size={20} className="text-gray-500" />
                   )}
                 </div>
-              </div>
+              </>
             )}
           </div>
         )}
@@ -156,8 +146,31 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
 
       {/* Progress indicator below slab - only show when not in final results */}
       {currentIndex < totalSlabs && (
-        <div className="flex justify-center mb-6 text-sm text-gray-600">
-          <span>{progressText}</span>
+        <div className="flex flex-col items-center mt-4 mb-5 min-h-[3.75rem]" aria-live="polite">
+          {answered ? (
+            <>
+              <div
+                key={currentIndex}
+                className={`px-4 py-1 rounded-full text-white text-lg font-bold ${
+                  guessResult ? 'bg-green-500 verdict-right' : 'bg-red-500 verdict-wrong'
+                }`}
+              >
+                {guessResult ? 'Right!' : 'Wrong'}
+              </div>
+              <div className="mt-1.5 text-sm text-gray-700 flex items-center gap-1">
+                {slabIsStar ? (
+                  <>This slab gets a <FiStar size={14} className="fill-yellow-400 text-yellow-500" aria-label="star" /></>
+                ) : (
+                  <>This slab gets no star</>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <span className="text-sm text-gray-600">{progressText}</span>
+              <span className="mt-1 text-sm text-gray-500">Does this slab get a star?</span>
+            </>
+          )}
         </div>
       )}
 
@@ -183,17 +196,17 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
               <button
                 className={`w-16 h-16 rounded-full flex items-center justify-center transition-all ${
                   selectedGuess === 'not-star' 
-                    ? 'bg-red-300 border-4 border-red-400 shadow-xl scale-110' 
+                    ? 'bg-gray-300 border-4 border-gray-400 shadow-xl scale-110' 
                     : selectedGuess === 'star'
                       ? 'bg-gray-200 border-2 border-gray-300'
-                      : 'bg-red-100 border-2 border-red-300 hover:border-red-400 hover:bg-red-200 hover:scale-105'
+                      : 'bg-gray-100 border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-200 hover:scale-105'
                 }`}
                 onClick={() => handleGuessSelect('not-star')}
                 title="Guess: This is not a star"
               >
                 <FiX 
                   size={24} 
-                  className={selectedGuess === 'not-star' ? 'text-red-800' : selectedGuess === 'star' ? 'text-gray-400' : 'text-red-600'} 
+                  className={selectedGuess === 'not-star' ? 'text-gray-800' : selectedGuess === 'star' ? 'text-gray-400' : 'text-gray-600'} 
                 />
               </button>
 
@@ -216,25 +229,14 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
               </button>
             </>
           ) : (
-            /* Show next button with result feedback when submitted */
+            /* The verdict is shown above; this just moves on. */
             <button
-              className={`w-16 h-16 rounded-full flex items-center justify-center transition-all relative ${
-                guessResult 
-                  ? 'bg-green-500 text-white hover:bg-green-600 hover:scale-105' 
-                  : 'bg-red-500 text-white hover:bg-red-600 hover:scale-105'
-              }`}
+              className="w-16 h-16 rounded-full flex items-center justify-center transition-all bg-blue-500 text-white hover:bg-blue-600 hover:scale-105"
               onClick={handleSubmit}
               title="Proceed to next slab"
+              autoFocus
             >
               <FiArrowRight size={24} />
-              {/* Visual indicator for correct/incorrect */}
-              <div className="absolute -top-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-white">
-                {guessResult ? (
-                  <FiCheck size={16} className="text-green-500" />
-                ) : (
-                  <FiX size={16} className="text-red-500" />
-                )}
-              </div>
             </button>
           )}
         </div>
