@@ -41,7 +41,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onStartTutorial, onSkip }
             Welcome to Slab!
           </h1>
           <p className="text-lg text-gray-600 leading-relaxed">
-            Slab is a daily puzzle game where each challenge offers a different perspective and a new mystery to solve.
+            Slab is a puzzle game where each challenge offers a different perspective and a new mystery to solve.
           </p>
         </div>
 

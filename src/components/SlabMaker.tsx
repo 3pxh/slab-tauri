@@ -4,8 +4,6 @@ import { useGesture } from '@use-gesture/react';
 import { SlabData, createSlab, Cell, COLORS, getGroup, mapColorIndex, areSlabsEqual } from './Slab';
 import { deepCopy } from '../utils';
 import { analytics } from '../utils/analytics';
-import { createSlab as saveSlabToDatabase } from '../lib/supabase';
-import { useAuth } from '../hooks/useAuth';
 
 
 
@@ -46,7 +44,6 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
   onShowRuleModal,
   onEvaluate
 }) => {
-  const { isAuthenticated } = useAuth();
   const [slab, setSlab] = React.useState<SlabData>(() => createSlab());
   const [history, setHistory] = React.useState<SlabData[]>([]);
   const [, setIsDragging] = React.useState(false);
@@ -940,16 +937,6 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
                 }
                 
                 onCreate(slab);
-                
-                // Automatically save slab to database if user is authenticated
-                if (isAuthenticated) {
-                  try {
-                    await saveSlabToDatabase(slab);
-                  } catch (error) {
-                    console.error('Failed to save slab to database:', error);
-                    // Don't show error to user - fail silently
-                  }
-                }
               }}
               title={isInGuessSession ? "Complete your guess first" : "Create puzzle from current slab"}
             >

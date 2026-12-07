@@ -1,13 +1,14 @@
 import React from 'react';
 import { FiArrowLeft, FiStar, FiX, FiChevronUp, FiChevronDown } from 'react-icons/fi';
-import { Puzzle, getAllDates, supabase, createSlab, Slab as SlabRecord } from '../lib/supabase';
+import { Puzzle, OFFICIAL_PUZZLES } from '../lib/puzzles';
+import { createPuzzleLink } from '../lib/puzzleLink';
+import { addMyPuzzle } from '../lib/myPuzzles';
 import SlabMaker from './SlabMaker';
 import SlabComponent, { SlabData, areSlabsEqual, serializeSlab, deserializeSlab } from './Slab';
-import { deepCopy, isIOS } from '../utils';
+import { deepCopy, sharePuzzleLink } from '../utils';
 import { executeCodeSafely } from '../utils/sandbox';
 import { ShareButton } from './ShareButton';
 
-const GEORGE_USER_ID = '3996a43b-86dd-4bda-8807-dc3d8e76e5a7';
 
 // Global rule creation guide text
 const RULE_CREATION_GUIDE = `SLAB RULE CREATION GUIDE FOR LLMs
@@ -51,7 +52,7 @@ Your rule code should:
 3. Return \`true\` or \`false\`
 4. Be written as JavaScript code that will be passed to \`new Function('slab', yourCode)\`
 5. Not use any external libraries or APIs
-6. Complete execution within 5 seconds
+6. Complete execution within half a second (no Math.random or Date)
 
 IMPORTANT: Do NOT write \`function(slab) { ... }\` or \`(slab) => { ... }\`
 The code you provide will be wrapped in a function automatically.
@@ -61,6 +62,10 @@ It must have a return statement to return a value.
 Output the code for a rule that returns true if`;
 
 type SlabWithId = SlabData & { id: number };
+
+// Every example slab from the official puzzles, for testing new rules against.
+const EXAMPLE_SLAB_POOL = OFFICIAL_PUZZLES.slice().reverse()
+  .flatMap(p => [...p.shown_examples, ...p.hidden_examples]);
 
 type SlabPuzzleCreatorProps = {
   onHome: () => void;
@@ -86,22 +91,13 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
   const [isLoadingHistory, setIsLoadingHistory] = React.useState(false);
   const [slabsLoaded, setSlabsLoaded] = React.useState(false);
   const [copyButtonText, setCopyButtonText] = React.useState('Copy Prompt and Load Slabs');
-  const copyButtonTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
-  const [createdPuzzleId, setCreatedPuzzleId] = React.useState<string | null>(null);
+  const copyButtonTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [createdPuzzleUrl, setCreatedPuzzleUrl] = React.useState<string | null>(null);
+  const [createErrors, setCreateErrors] = React.useState<string[]>([]);
   // Pagination state
   const [slabsOffset, setSlabsOffset] = React.useState(0);
   const [hasMoreSlabs, setHasMoreSlabs] = React.useState(true);
   const [isLoadingMoreSlabs, setIsLoadingMoreSlabs] = React.useState(false);
-  
-  // Authentication state
-  const [email, setEmail] = React.useState('');
-  const [isAuthenticated, setIsAuthenticated] = React.useState(false);
-  const [user, setUser] = React.useState<any>(null);
-  const [isAuthLoading, setIsAuthLoading] = React.useState(false);
-  const [authMessage, setAuthMessage] = React.useState('');
-  
-  // Check if current user is George
-  const isGeorge = user?.id === GEORGE_USER_ID;
   
   // Rule guide modal state
   const [showRuleGuideModal, setShowRuleGuideModal] = React.useState(false);
@@ -114,24 +110,8 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
     return JSON.stringify(serialized);
   };
 
-  // Function to calculate the next date after the last puzzle date
-  const calculateNextDate = (dates: string[]): string => {
-    if (dates.length === 0) {
-      // If no dates exist, use today
-      return new Date().toISOString();
-    }
-    
-    // Find the latest date
-    const latestDate = new Date(Math.max(...dates.map(date => new Date(date).getTime())));
-    
-    // Add one day to the latest date
-    const nextDate = new Date(latestDate);
-    nextDate.setDate(nextDate.getDate() + 1);
-    
-    return nextDate.toISOString();
-  };
-
-  // Function to load George's slabs from the slabs table with pagination and deduplication
+  // Loads example slabs from the bundled official puzzles, a page at a time, as
+  // material to test a new rule against.
   const loadSlabs = async (offset: number = 0, isInitialLoad: boolean = false) => {
     if (isInitialLoad) {
       setIsLoadingHistory(true);
@@ -142,17 +122,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
     try {
       const PAGE_SIZE = 100;
       
-      // Query only George's slabs with pagination
-      const { data, error } = await supabase
-        .from('slabs')
-        .select('*')
-        .eq('creator_id', GEORGE_USER_ID)
-        .order('created_at', { ascending: false })
-        .range(offset, offset + PAGE_SIZE - 1);
-
-      if (error) {
-        throw new Error(`Failed to get George's slabs: ${error.message}`);
-      }
+      const data = EXAMPLE_SLAB_POOL.slice(offset, offset + PAGE_SIZE);
 
       if (!data || data.length === 0) {
         if (isInitialLoad) {
@@ -170,11 +140,8 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
       const allSlabs: SlabWithId[] = [];
       
       // Convert slabs from database to SlabWithId format
-      data.forEach((slab: SlabRecord, index: number) => {
-        // Deserialize if needed
-        const slabData = slab.slab_data;
-        const isSerialized = slabData && typeof slabData === 'object' && 'grid' in slabData && 'colors' in slabData;
-        const deserializedSlab = isSerialized ? deserializeSlab(slabData) : slabData;
+      data.forEach((slabData, index: number) => {
+        const deserializedSlab = deserializeSlab(slabData);
         
         allSlabs.push({
           ...deserializedSlab,
@@ -183,7 +150,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
       });
       
       if (allSlabs.length > 0) {
-        console.log(`Loaded ${allSlabs.length} slabs from database (offset: ${offset})`);
+        console.log(`Loaded ${allSlabs.length} example slabs (offset: ${offset})`);
         
         // Deduplicate slabs using the equality function
         const uniqueSlabs: SlabWithId[] = [];
@@ -255,7 +222,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
       }
       
     } catch (error) {
-      console.error('Failed to load George slabs:', error);
+      console.error('Failed to load example slabs:', error);
     } finally {
       if (isInitialLoad) {
         setIsLoadingHistory(false);
@@ -277,138 +244,6 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
   const loadMoreSlabs = async () => {
     if (!isLoadingMoreSlabs && hasMoreSlabs) {
       await loadSlabs(slabsOffset, false);
-    }
-  };
-
-  // Check authentication status on component mount and listen for changes
-  React.useEffect(() => {
-    const checkAuth = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        setUser(user);
-        setIsAuthenticated(true);
-        setEmail(user.email || '');
-      }
-    };
-    checkAuth();
-
-    // Listen for authentication state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        setUser(session.user);
-        setIsAuthenticated(true);
-        setEmail(session.user.email || '');
-        setAuthMessage('');
-      } else {
-        setUser(null);
-        setIsAuthenticated(false);
-        setEmail('');
-        setAuthMessage('');
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-
-  // Set the publish date automatically when component mounts
-  React.useEffect(() => {
-    const setAutoDate = async () => {
-      try {
-        const response = await getAllDates();
-        console.log('All puzzle dates:', response.dates);
-        console.log('Total dates found:', response.count);
-        
-        const nextDate = calculateNextDate(response.dates);
-        console.log('Calculated next date:', nextDate);
-        
-        // Update both the puzzle object and the display state
-        puzzle.publish_date = nextDate;
-        console.log('Set puzzle publish_date to:', puzzle.publish_date);
-      } catch (error) {
-        console.error('Failed to fetch dates, using current date:', error);
-        // Fallback to current date if fetching fails
-        const fallbackDate = new Date().toISOString();
-        puzzle.publish_date = fallbackDate;
-        console.log('Fallback: Set puzzle publish_date to current date:', puzzle.publish_date);
-      }
-    };
-
-    setAutoDate();
-  }, []);
-
-  // Authentication functions
-  const handleSignUp = async () => {
-    if (!email.trim()) {
-      setAuthMessage('Please enter an email address');
-      return;
-    }
-
-    setIsAuthLoading(true);
-    setAuthMessage('');
-    
-    try {
-      const { error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password: 'temp-password-' + Math.random().toString(36).substring(7), // Temporary password
-        options: {
-          emailRedirectTo: window.location.origin
-        }
-      });
-
-      if (error) {
-        setAuthMessage(`Sign up failed: ${error.message}`);
-      } else {
-        setAuthMessage('Check your email for a confirmation link!');
-      }
-    } catch (error) {
-      setAuthMessage(`Sign up failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    } finally {
-      setIsAuthLoading(false);
-    }
-  };
-
-  const handleSignIn = async () => {
-    if (!email.trim()) {
-      setAuthMessage('Please enter an email address');
-      return;
-    }
-
-    setIsAuthLoading(true);
-    setAuthMessage('');
-    
-    try {
-      const { error } = await supabase.auth.signInWithOtp({
-        email: email.trim(),
-        options: {
-          emailRedirectTo: window.location.origin
-        }
-      });
-
-      if (error) {
-        setAuthMessage(`Sign in failed: ${error.message}`);
-      } else {
-        setAuthMessage('Check your email for a sign-in link!');
-      }
-    } catch (error) {
-      setAuthMessage(`Sign in failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    } finally {
-      setIsAuthLoading(false);
-    }
-  };
-
-  const handleSignOut = async () => {
-    setIsAuthLoading(true);
-    try {
-      await supabase.auth.signOut();
-      setUser(null);
-      setIsAuthenticated(false);
-      setEmail('');
-      setAuthMessage('');
-    } catch (error) {
-      setAuthMessage(`Sign out failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    } finally {
-      setIsAuthLoading(false);
     }
   };
 
@@ -451,15 +286,6 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
       return prev;
     });
 
-    // Automatically save to database if user is authenticated
-    if (isAuthenticated) {
-      try {
-        await createSlab(slab);
-      } catch (error) {
-        console.error('Slab created but failed to save to database:', error);
-      }
-    }
-
     // Automatically run evaluation on the new slab only if there's an evaluation function
     if (evaluationFn.trim()) {
       // Use setTimeout to ensure state updates are complete before running evaluation
@@ -469,7 +295,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
           const cacheKey = getSlabCacheKey(slab);
           
           try {
-            const result = await executeCodeSafely(evaluationFn, slab, 5000);
+            const result = await executeCodeSafely(evaluationFn, slab);
             if (result.success) {
               // Update cache with the new result
               setEvaluationResults(prev => {
@@ -644,7 +470,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
             
             // Evaluate this slab
             try {
-              const result = await executeCodeSafely(evaluationFn, slab, 5000);
+              const result = await executeCodeSafely(evaluationFn, slab);
               if (result.success) {
                 newCache.set(cacheKey, result.result);
               } else {
@@ -669,48 +495,6 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
     }
   };
 
-  const handleSharePuzzle = async (puzzleId: string, puzzleName: string) => {
-    const shareUrl = `${window.location.origin}/puzzle/shared/${puzzleId}`;
-    
-    // Use Web Share API on iOS/mobile if available
-    const ios = isIOS();
-    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-    if (navigator.share && (ios || isMobile)) {
-      try {
-        await navigator.share({
-          title: `Check out "${puzzleName}" on Slab!`,
-          text: `Try solving this puzzle: ${puzzleName}`,
-          url: shareUrl,
-        });
-        return;
-      } catch (err) {
-        // User cancelled or share failed, fall through to clipboard
-        if ((err as Error).name === 'AbortError') {
-          return; // User cancelled, don't show error
-        }
-        console.warn('Web Share API failed, falling back to clipboard:', err);
-      }
-    }
-    
-    // Fallback to clipboard for desktop or if Web Share API fails
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(shareUrl);
-      } else {
-        // Fallback for browsers that don't support clipboard API
-        const textArea = document.createElement('textarea');
-        textArea.value = shareUrl;
-        textArea.style.position = 'fixed';
-        textArea.style.left = '-999999px';
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-      }
-    } catch (err) {
-      console.error('Failed to copy to clipboard:', err);
-    }
-  };
 
   const handleCopyRulePrompt = async () => {
     // Load all slabs if they haven't been loaded yet
@@ -823,7 +607,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
       const shownSlabs = createdSlabs.filter((_, index) => shownExamples[index]);
       const hiddenSlabs = createdSlabs.filter((_, index) => hiddenExamples[index]);
 
-      // Serialize slabs before saving to database
+      // Serialize slabs into the compact link format
       // Remove the id field before serializing (it's only for the creator interface)
       const serializedShownSlabs = shownSlabs.map(slab => {
         const { id, ...slabData } = slab;
@@ -834,126 +618,43 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
         return serializeSlab(slabData);
       });
 
-      const { data, error } = await supabase
-        .from('puzzles')
-        .insert([{
-          name: puzzleName.trim(),
-          content_type: puzzle.content_type,
-          evaluate_fn: evaluationFn.trim(),
-          rule_description: ruleDescription.trim() || null,
-          difficulty: difficulty,
-          shown_examples: serializedShownSlabs,
-          hidden_examples: serializedHiddenSlabs,
-          publish_date: puzzle.publish_date || new Date().toISOString(),
-          creator_id: (await supabase.auth.getUser()).data.user?.id
-        }])
-        .select()
-        .single();
+      // Validates the puzzle (shape, sandboxed rule run on every example) and
+      // packs it into a share link. Nothing is uploaded anywhere.
+      const result = await createPuzzleLink({
+        name: puzzleName.trim(),
+        rule_description: ruleDescription.trim() || undefined,
+        difficulty,
+        colors: puzzle.colors,
+        evaluate_fn: evaluationFn.trim(),
+        shown_examples: serializedShownSlabs,
+        hidden_examples: serializedHiddenSlabs,
+      });
 
-      if (error) {
-        throw new Error(`Failed to create puzzle: ${error.message}`);
+      if (!result.ok) {
+        setCreateErrors(result.errors);
+        setCreatedPuzzleUrl(null);
+        return;
       }
 
-      setCreatedPuzzleId(data.id);
+      setCreateErrors([]);
+      setCreatedPuzzleUrl(result.url);
+      addMyPuzzle({
+        id: result.puzzle.id,
+        name: result.puzzle.name,
+        difficulty: result.puzzle.difficulty ?? 1,
+        url: result.url,
+        shownCount: serializedShownSlabs.length,
+        hiddenCount: serializedHiddenSlabs.length,
+        created_at: new Date().toISOString(),
+      });
       // Optionally navigate back to home or show success message
     } catch (error) {
       console.error('Failed to create puzzle:', error);
+      setCreateErrors([error instanceof Error ? error.message : 'Failed to create puzzle']);
     } finally {
       setIsCreating(false);
     }
   };
-
-  // If not authenticated, only show authentication UI
-  if (!isAuthenticated) {
-    return (
-      <div className="p-4 w-full max-w-7xl mx-auto">
-        {/* Back to Home Button */}
-        <div className="mb-4">
-          <button
-            onClick={onHome}
-            className="flex items-center space-x-2 text-gray-600 hover:text-gray-800 transition-colors"
-          >
-            <FiArrowLeft size={20} />
-            <span>Back to Home</span>
-          </button>
-        </div>
-
-        {/* Authentication Section */}
-        <div className="max-w-md mx-auto">
-          <div className="text-center mb-6">
-            <h1 className="text-2xl font-bold text-gray-800 mb-2">Puzzle Creator</h1>
-            <p className="text-gray-600">Sign in to create and manage your puzzles</p>
-          </div>
-          
-          <div className="p-6 bg-blue-50 rounded-lg border border-blue-200">
-            <h3 className="text-lg font-semibold mb-4 text-blue-800 text-center">Authentication Required</h3>
-            
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="auth-email" className="block text-sm font-medium text-gray-700 mb-1">
-                  Email Address
-                </label>
-                <input
-                  id="auth-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Enter your email address..."
-                  disabled={isAuthLoading}
-                />
-              </div>
-              
-              <div className="flex space-x-2">
-                <button
-                  onClick={handleSignIn}
-                  disabled={isAuthLoading || !email.trim()}
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-medium py-2 px-4 rounded-md transition-colors duration-200"
-                >
-                  {isAuthLoading ? 'Loading...' : 'Sign In'}
-                </button>
-                <button
-                  onClick={handleSignUp}
-                  disabled={isAuthLoading || !email.trim()}
-                  className="flex-1 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-medium py-2 px-4 rounded-md transition-colors duration-200"
-                >
-                  {isAuthLoading ? 'Loading...' : 'Create Account'}
-                </button>
-              </div>
-              
-              {authMessage && (
-                <div className={`p-3 rounded-md text-sm ${
-                  authMessage.includes('failed') || authMessage.includes('Please enter')
-                    ? 'bg-red-100 text-red-700 border border-red-200'
-                    : 'bg-green-100 text-green-700 border border-green-200'
-                }`}>
-                  {authMessage}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Scroll Buttons - Always Visible */}
-        <button
-          onClick={scrollToTop}
-          className="fixed top-2 right-2 w-12 h-12 bg-blue-500 hover:bg-blue-600 text-white rounded-full shadow-lg transition-all duration-200 hover:shadow-xl hover:scale-110 flex items-center justify-center z-50"
-          title="Scroll to top"
-          aria-label="Scroll to top of page"
-        >
-          <FiChevronUp size={24} />
-        </button>
-        <button
-          onClick={scrollToBottom}
-          className="fixed bottom-2 right-2 w-12 h-12 bg-blue-500 hover:bg-blue-600 text-white rounded-full shadow-lg transition-all duration-200 hover:shadow-xl hover:scale-110 flex items-center justify-center z-50"
-          title="Scroll to bottom"
-          aria-label="Scroll to bottom of page"
-        >
-          <FiChevronDown size={24} />
-        </button>
-      </div>
-    );
-  }
 
   return (
     <div className="p-4 w-full max-w-7xl mx-auto">
@@ -967,32 +668,6 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
           <span>Back to Home</span>
         </button>
       </div>
-
-      {/* Authentication Section - Only show when authenticated and user is George */}
-      {isGeorge && (
-        <div className="mb-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
-          <h3 className="text-lg font-semibold mb-3 text-blue-800">Authentication</h3>
-          
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
-                <span className="text-white text-sm font-medium">✓</span>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-700">Signed in as</p>
-                <p className="text-sm text-gray-600">{user?.email}</p>
-              </div>
-            </div>
-            <button
-              onClick={handleSignOut}
-              disabled={isAuthLoading}
-              className="bg-red-600 hover:bg-red-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-medium py-2 px-4 rounded-md transition-colors duration-200"
-            >
-              {isAuthLoading ? 'Signing out...' : 'Sign Out'}
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* View My Puzzles Button - Centered */}
       <div className="mb-4 flex justify-center">
@@ -1139,9 +814,23 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({
               >
                 {buttonText}
               </button>
-              {createdPuzzleId && (
+              {createErrors.length > 0 && (
+                <div className="p-3 rounded-md text-sm bg-red-100 text-red-700 border border-red-200">
+                  <div className="font-medium mb-1">This isn't a playable puzzle yet:</div>
+                  <ul className="list-disc pl-5">
+                    {createErrors.map(err => <li key={err}>{err}</li>)}
+                  </ul>
+                </div>
+              )}
+              {createdPuzzleUrl && (
+                <div className="p-3 rounded-md text-sm bg-green-100 text-green-800 border border-green-200">
+                  Puzzle created! The link below <em>is</em> the puzzle — anyone with it can play, no account needed.
+                  It's also saved under "View My Puzzles" on this device.
+                </div>
+              )}
+              {createdPuzzleUrl && (
                 <ShareButton
-                  onClick={() => handleSharePuzzle(createdPuzzleId, puzzleName)}
+                  onClick={() => sharePuzzleLink(createdPuzzleUrl, puzzleName)}
                   title="Share puzzle"
                   ariaLabel="Share puzzle"
                   size={20}

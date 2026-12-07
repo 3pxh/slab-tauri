@@ -160,3 +160,41 @@ export function isIOS(): boolean {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
+
+/**
+ * Shares a puzzle link with the native share sheet on mobile, or copies it to
+ * the clipboard elsewhere (or if sharing fails).
+ */
+export async function sharePuzzleLink(shareUrl: string, puzzleName: string): Promise<void> {
+  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+  if (navigator.share && (isIOS() || isMobile)) {
+    try {
+      await navigator.share({
+        title: `Check out "${puzzleName}" on Slab!`,
+        text: `Try solving this puzzle: ${puzzleName}`,
+        url: shareUrl,
+      });
+      return;
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') return; // User cancelled
+      console.warn('Web Share API failed, falling back to clipboard:', err);
+    }
+  }
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(shareUrl);
+    } else {
+      const textArea = document.createElement('textarea');
+      textArea.value = shareUrl;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-999999px';
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+    }
+  } catch (err) {
+    console.error('Failed to copy to clipboard:', err);
+  }
+}

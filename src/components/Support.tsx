@@ -15,7 +15,7 @@ const Support: React.FC = () => {
         <div className="text-gray-800 leading-relaxed">
           <h2 className="text-2xl font-bold mt-6 mb-2">Support</h2>
           <p className="mt-2">
-            Slab 17 is a daily logic puzzle game where you identify which slabs satisfy a hidden rule.
+            Slab 17 is a logic puzzle game where you identify which slabs satisfy a hidden rule.
             This page explains how to get help, find quick answers, and understand how we handle your data.
           </p>
 
@@ -54,8 +54,9 @@ const Support: React.FC = () => {
 
           <h4 className="text-lg font-semibold mt-4 mb-1">Will I lose my progress if I delete the app?</h4>
           <p className="mt-1">
-            If you sign in, your puzzle progress can be stored safely in the cloud. If you play without signing in
-            and delete the app, your local progress may be lost.
+            Yes. Slab 17 has no accounts: your progress is stored only on your device, so deleting the app
+            (or clearing its data) erases it. Puzzles you&apos;ve made live in their share links, so anyone who
+            has a link can still play that puzzle.
           </p>
 
           {/* Troubleshooting */}

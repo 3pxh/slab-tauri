@@ -18,37 +18,29 @@ const Privacy: React.FC = () => {
           <h3 className="text-xl font-semibold mt-6 mb-3">Information We Collect</h3>
           
           <p className="mt-4">
-            We collect only the following information:
+            Slab 17 has no accounts and does not collect personal information.
           </p>
-          
           <ul className="list-disc pl-6 mt-4 space-y-2">
-            <li><strong>Gameplay Data:</strong> We collect gameplay data such as your puzzle progress, completion times, and scores to enhance your gaming experience and allow you to track your progress.</li>
-            <li><strong>Email Address (Optional):</strong> If you choose to save your progress, you may optionally provide an email address. This is used solely to associate your progress with your account and is not used for any other purpose.</li>
+            <li><strong>Gameplay data stays on your device.</strong> Your puzzle progress, trophies, and the puzzles you
+              make are stored only on your device. They are never uploaded to us.</li>
+            <li><strong>Shared puzzles live in their links.</strong> When you make a puzzle, the entire puzzle is packed
+              into its share link. We don&apos;t store it, and anyone you give the link to can play it. The puzzle part of
+              the link comes after the &quot;#&quot;, which browsers do not send to our web server.</li>
+            <li><strong>No analytics.</strong> The app does not send usage analytics or tracking data.</li>
           </ul>
-
           <h3 className="text-xl font-semibold mt-6 mb-3">Third-Party Sharing</h3>
-          
           <p className="mt-4">
-            We do not sell, trade, or share your information with any third parties. Your data is used exclusively to
-            provide and improve the Slab 17 gaming experience.
+            We do not sell, trade, or share your information with any third parties.
           </p>
-
           <h3 className="text-xl font-semibold mt-6 mb-3">Data deletion</h3>
           <p className="mt-4">
-            You can delete your account and associated data at any time from within the app. To do this, sign in, tap
-            the <strong>&quot;Saving progress as &lt;your email&gt;&quot;</strong> link, and choose{' '}
-            <strong>Delete account</strong>. When you confirm, we permanently remove your account, puzzle progress,
-            and related sync data from our systems.
-          </p>
-          <p className="mt-4">
-            For a step‑by‑step description of this process, or if you need help completing a deletion request, please
-            visit our{' '}
+            Because your data is only on your device, you can delete it at any time by uninstalling the app, clearing
+            your browser&apos;s site data, or using the button on our{' '}
             <a href="/delete" className="text-blue-600 underline">
               data deletion page
             </a>
             .
           </p>
-
           <h3 className="text-xl font-semibold mt-6 mb-3">Contact</h3>
           
           <p className="mt-4">

@@ -3,7 +3,7 @@ import { FiArrowRight, FiArrowLeft, FiRefreshCw, FiStar, FiX, FiHelpCircle } fro
 import { analytics } from '../utils/analytics';
 import SlabComponent, { SlabData, createRandomSlab, COLORS, deserializeSlab } from './Slab';
 import SlabMaker from './SlabMaker';
-import { getPuzzle, getAllDates, Puzzle } from '../lib/supabase';
+import { getPuzzle, getAllDates, Puzzle } from '../lib/puzzles';
 import { executeCodeSafely } from '../utils/sandbox';
 import favicon from '../assets/favicon.png';
 
@@ -25,7 +25,7 @@ const Tutorial: React.FC<TutorialProps> = ({ onFirstPuzzle, onHome }) => {
   const steps = [
     {
       title: "Welcome to Slab!",
-      content: "Slab is a daily puzzle game where each challenge offers a different perspective and a new mystery to solve.",
+      content: "Slab is a puzzle game where each challenge offers a different perspective and a new mystery to solve.",
       showSlab: false
     },
     {
@@ -41,7 +41,7 @@ const Tutorial: React.FC<TutorialProps> = ({ onFirstPuzzle, onHome }) => {
     },
     {
       title: "The Puzzles",
-      content: "Each puzzle has a secret rule that sorts slabs into stars and X's. The rule might be anything, like 'it has to have a red cell' or 'no groups can be bigger than 4 cells' or 'a blue group must touch a yellow group', and every day has a different rule. You start with a couple examples and need to make more slabs to learn about the rule by getting them judged. Your job isn't to make perfect slabs, but to experiment: build different slabs to learn what the rule could be.",
+      content: "Each puzzle has a secret rule that sorts slabs into stars and X's. The rule might be anything, like 'it has to have a red cell' or 'no groups can be bigger than 4 cells' or 'a blue group must touch a yellow group', and every puzzle has a different rule. You start with a couple examples and need to make more slabs to learn about the rule by getting them judged. Your job isn't to make perfect slabs, but to experiment: build different slabs to learn what the rule could be.",
       showSlab: false,
       showExamples: true
     },
@@ -92,7 +92,7 @@ const Tutorial: React.FC<TutorialProps> = ({ onFirstPuzzle, onHome }) => {
                   // Deserialize if needed
                   const isSerialized = example && typeof example === 'object' && 'grid' in example && 'colors' in example;
                   const deserializedExample = isSerialized ? deserializeSlab(example) : example;
-                  const result = await executeCodeSafely(puzzleResponse.puzzle.evaluate_fn, deserializedExample, 5000);
+                  const result = await executeCodeSafely(puzzleResponse.puzzle.evaluate_fn, deserializedExample);
                   if (result.success) {
                     const key = JSON.stringify(deserializedExample);
                     results.set(key, result.result);

@@ -5,9 +5,9 @@ import { PiShuffleBold } from 'react-icons/pi';
 import { FaArrowDownUpAcrossLine } from 'react-icons/fa6';
 import { useGesture } from '@use-gesture/react';
 import { useLocation } from 'react-router';
-import { Puzzle } from '../lib/supabase';
+import { Puzzle } from '../lib/puzzles';
 import Slab, { SlabData, areSlabsEqual, deserializeSlab } from './Slab';
-import { formatDateUTC, isTodayOrBefore, isTodayUTC, isIOS } from '../utils';
+import { formatDateUTC, isTodayOrBefore, isTodayUTC, sharePuzzleLink } from '../utils';
 import SlabMaker from './SlabMaker';
 import IndividualSlabGuesser from './IndividualSlabGuesser';
 import { useSlabGameState } from '../hooks/useSlabGameState';
@@ -16,7 +16,8 @@ import DifficultyIndicator from './DifficultyIndicator';
 import ScrollButton from './ScrollButton';
 import VictoryOverlay from './VictoryOverlay';
 import { useNavigation } from '../utils/navigation';
-import { getAllDates } from '../lib/supabase';
+import { getAllDates, isOfficialPuzzleId } from '../lib/puzzles';
+import { shareOrigin } from '../lib/puzzleLink';
 import { puzzleProgressService } from '../lib/puzzleProgress';
 import { ShareButton } from './ShareButton';
 
@@ -29,6 +30,7 @@ type SlabPuzzleProps = {
 
 const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
   const { goToPuzzle, goToArchive } = useNavigation();
+  const isCommunity = !isOfficialPuzzleId(puzzle.id);
   const location = useLocation();
   
   // Track puzzle start
@@ -556,7 +558,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
   const handleShare = async () => {
     // Get the current URL path
     let path = location.pathname;
-    
+
     // If the path contains "today" and the puzzle is today, convert to date format
     if (path.includes('/puzzle/today')) {
       const puzzleDate = new Date(puzzle.publish_date);
@@ -565,46 +567,13 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
         path = `/puzzle/${dateStr}`;
       }
     }
-    
-    const shareUrl = `${window.location.origin}${path}`;
-    
-    // Use Web Share API on iOS/mobile if available
-    const ios = isIOS();
-    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-    if (navigator.share && (ios || isMobile)) {
-      try {
-        await navigator.share({
-          title: `Check out "${puzzle.name}" on Slab!`,
-          text: `Try solving this puzzle: ${puzzle.name}`,
-          url: shareUrl,
-        });
-        return;
-      } catch (err) {
-        // User cancelled or share failed, fall through to clipboard
-        if ((err as Error).name !== 'AbortError') {
-          console.warn('Web Share API failed, falling back to clipboard:', err);
-        }
-      }
+
+    // A community puzzle's data lives in the fragment, so keep it.
+    if (isCommunity) {
+      path += location.hash;
     }
-    
-    // Fallback to clipboard for desktop or if Web Share API fails
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-      } else {
-        // Fallback for browsers without clipboard API
-        const textArea = document.createElement('textarea');
-        textArea.value = shareUrl;
-        textArea.style.position = 'fixed';
-        textArea.style.opacity = '0';
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-      }
-    } catch (err) {
-      console.error('Failed to copy to clipboard:', err);
-    }
+
+    await sharePuzzleLink(`${shareOrigin()}${path}`, puzzle.name);
   };
 
 
@@ -648,7 +617,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
         </div>
         <div className="flex items-center gap-3">
           <div className="text-sm text-gray-600">
-            {formatDate(puzzle.publish_date)}
+            {isCommunity ? 'Community puzzle' : formatDate(puzzle.publish_date)}
           </div>
           <ShareButton
             onClick={handleShare}

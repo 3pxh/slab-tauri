@@ -1,207 +1,117 @@
-// Sandbox utilities for safe code execution
+// Sandboxed execution of puzzle rules.
+//
+// Rules are arbitrary JavaScript and can come from anyone (puzzles travel in
+// share links). They run in QuickJS (see ruleEngine.ts), which has no access
+// to the page or any host API. In the browser, QuickJS itself runs in a Web
+// Worker, one rule at a time; if a rule ever fails to finish, the worker is
+// killed and replaced, so the app stays responsive whatever the rule does.
 
-export interface SandboxResult {
-  success: boolean;
-  error: string | null;
-  result: any;
+import { runRule, SandboxResult } from './ruleEngine';
+
+export type { SandboxResult };
+
+// Extra time beyond the rule's own deadline before the worker is killed.
+// QuickJS checks its deadline between instructions; this covers a single slow
+// built-in call.
+const HARD_KILL_GRACE_MS = 1500;
+
+interface Job {
+  id: number;
+  code: string;
+  slab: unknown;
+  timeout: number;
+  resolve: (r: SandboxResult) => void;
 }
 
-export class WebWorkerSandbox {
+class RuleWorker {
   private worker: Worker | null = null;
-  private messageId = 0;
-  private pendingMessages = new Map<number, {
-    resolve: (result: SandboxResult) => void;
-    reject: (error: Error) => void;
-  }>();
+  private queue: Job[] = [];
+  private current: Job | null = null;
+  private killTimer: ReturnType<typeof setTimeout> | null = null;
+  // Jobs wait until the worker has loaded QuickJS (see sandboxWorker.ts).
+  private ready = false;
+  private nextId = 1;
 
-  constructor() {
-    this.initializeWorker();
-  }
-
-  private initializeWorker() {
-    // Create a blob URL for the worker script
-    const workerScript = `
-      // Web Worker for safe code execution
-      self.addEventListener('message', (event) => {
-        const { messageId, code, slab, timeout = 5000 } = event.data;
-        
-        try {
-          // Create a timeout to prevent infinite loops
-          const timeoutId = setTimeout(() => {
-            self.postMessage({
-              messageId,
-              success: false,
-              error: 'Execution timeout exceeded',
-              result: null
-            });
-          }, timeout);
-
-          // Create the evaluation function in the worker's isolated context
-          const evalFunction = new Function('slab', code);
-          
-          // Execute the function
-          const result = evalFunction(slab);
-          
-          // Clear timeout if execution completed
-          clearTimeout(timeoutId);
-          
-          // Send result back to main thread
-          self.postMessage({
-            messageId,
-            success: true,
-            error: null,
-            result: result
-          });
-          
-        } catch (error) {
-          // Send error back to main thread
-          self.postMessage({
-            messageId,
-            success: false,
-            error: error instanceof Error ? error.message : 'Unknown error',
-            result: null
-          });
-        }
-      });
-    `;
-
-    const blob = new Blob([workerScript], { type: 'application/javascript' });
-    const workerUrl = URL.createObjectURL(blob);
-    
-    this.worker = new Worker(workerUrl);
-    
-    this.worker.addEventListener('message', (event) => {
-      const { messageId, success, error, result } = event.data;
-      const pending = this.pendingMessages.get(messageId);
-      
-      if (pending) {
-        this.pendingMessages.delete(messageId);
-        if (success) {
-          pending.resolve({ success: true, error: null, result });
-        } else {
-          pending.resolve({ success: false, error, result: null });
-        }
-      }
-    });
-
-    this.worker.addEventListener('error', (error) => {
-      // Handle worker errors
-      console.error('Worker error:', error);
-      // Reject all pending messages
-      for (const [, pending] of this.pendingMessages) {
-        pending.reject(new Error('Worker error occurred'));
-      }
-      this.pendingMessages.clear();
+  run(code: string, slab: unknown, timeout: number): Promise<SandboxResult> {
+    return new Promise(resolve => {
+      this.queue.push({ id: this.nextId++, code, slab, timeout, resolve });
+      this.pump();
     });
   }
 
-  async executeCode(code: string, slab: any, timeout: number = 5000): Promise<SandboxResult> {
+  private ensureWorker(): Worker {
     if (!this.worker) {
-      throw new Error('Worker not initialized');
-    }
-
-    const messageId = ++this.messageId;
-    
-    return new Promise((resolve, reject) => {
-      this.pendingMessages.set(messageId, { resolve, reject });
-      
-      // Set up a timeout for the entire operation
-      const operationTimeout = setTimeout(() => {
-        this.pendingMessages.delete(messageId);
-        resolve({
-          success: false,
-          error: 'Operation timeout exceeded',
-          result: null
-        });
-      }, timeout + 1000); // Add buffer to worker timeout
-
-      // Override resolve to clear timeout
-      const originalResolve = resolve;
-      resolve = (result) => {
-        clearTimeout(operationTimeout);
-        originalResolve(result);
-      };
-
-      this.worker!.postMessage({
-        messageId,
-        code,
-        slab,
-        timeout
+      const worker = new Worker(new URL('./sandboxWorker.ts', import.meta.url), { type: 'module' });
+      worker.addEventListener('message', (event: MessageEvent) => {
+        if (event.data?.ready) {
+          this.ready = true;
+          this.pump();
+          return;
+        }
+        const { id, success, error, result } = event.data;
+        if (this.current && this.current.id === id) {
+          this.finish({ success, error, result });
+        }
       });
-    });
+      worker.addEventListener('error', () => {
+        // Fail everything waiting rather than respawning a worker that may
+        // fail the same way; the next run() starts a fresh one.
+        this.reset();
+        if (this.killTimer) clearTimeout(this.killTimer);
+        this.killTimer = null;
+        const jobs = [...(this.current ? [this.current] : []), ...this.queue];
+        this.current = null;
+        this.queue = [];
+        for (const job of jobs) job.resolve({ success: false, error: 'Sandbox worker failed', result: null });
+      });
+      this.worker = worker;
+    }
+    return this.worker;
   }
 
-  destroy() {
-    if (this.worker) {
-      this.worker.terminate();
-      this.worker = null;
-    }
-    this.pendingMessages.clear();
+  private pump(): void {
+    this.ensureWorker();
+    if (!this.ready || this.current || this.queue.length === 0) return;
+    const job = this.queue.shift()!;
+    this.current = job;
+    this.killTimer = setTimeout(() => {
+      this.reset();
+      this.finish({ success: false, error: 'Execution timeout exceeded', result: null });
+    }, job.timeout + HARD_KILL_GRACE_MS);
+    this.worker!.postMessage({ id: job.id, code: job.code, slab: job.slab, timeout: job.timeout });
+  }
+
+  private finish(result: SandboxResult): void {
+    if (this.killTimer) clearTimeout(this.killTimer);
+    this.killTimer = null;
+    const job = this.current;
+    this.current = null;
+    job?.resolve(result);
+    this.pump();
+  }
+
+  private reset(): void {
+    this.worker?.terminate();
+    this.worker = null;
+    this.ready = false;
   }
 }
 
-// ShadowRealm API implementation (for modern browsers)
-export class ShadowRealmSandbox {
-  private realm: any;
+let ruleWorker: RuleWorker | null = null;
 
-  constructor() {
-    // Check if ShadowRealm is available
-    if (typeof (globalThis as any).ShadowRealm === 'undefined') {
-      throw new Error('ShadowRealm API not supported in this browser');
-    }
-    this.realm = new (globalThis as any).ShadowRealm();
-  }
-
-  async executeCode(code: string, slab: any): Promise<SandboxResult> {
-    try {
-      // Create a function in the ShadowRealm that takes slab as parameter
-      const functionCode = `(slab) => { ${code} }`;
-      const evalFunction = this.realm.evaluate(functionCode);
-      
-      // Execute the function with the slab data
-      const result = evalFunction(slab);
-      
-      return {
-        success: true,
-        error: null,
-        result
-      };
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
-        result: null
-      };
-    }
-  }
-}
-
-// Factory function to create the best available sandbox
-export function createSandbox(): WebWorkerSandbox | ShadowRealmSandbox {
-  // Try ShadowRealm first (more efficient)
-  try {
-    return new ShadowRealmSandbox();
-  } catch {
-    // Fall back to Web Worker
-    return new WebWorkerSandbox();
-  }
-}
-
-// Utility function for backward compatibility
+/**
+ * Evaluate a rule against one slab. On success, `result` is the rule's return
+ * value coerced to a boolean.
+ */
 export async function executeCodeSafely(
-  code: string, 
-  slab: any, 
-  timeout: number = 5000
+  code: string,
+  slab: any,
+  timeout: number = 1000
 ): Promise<SandboxResult> {
-  const sandbox = createSandbox();
-  
-  try {
-    const result = await sandbox.executeCode(code, slab, timeout);
-    return result;
-  } finally {
-    // Clean up if it's a WebWorkerSandbox
-    if (sandbox instanceof WebWorkerSandbox) {
-      sandbox.destroy();
-    }
+  if (typeof Worker === 'undefined') {
+    // Node scripts and tests: run QuickJS directly.
+    return runRule(code, slab, timeout);
   }
+  if (!ruleWorker) ruleWorker = new RuleWorker();
+  return ruleWorker.run(code, slab, timeout);
 }

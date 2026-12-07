@@ -1,45 +1,16 @@
-// Web Worker for safe code execution
-// This worker runs in complete isolation from the main thread
+// Worker entry: runs rules in QuickJS off the main thread.
+import { preloadQuickJS, runRule } from './ruleEngine';
 
-// Listen for messages from the main thread
-self.addEventListener('message', (event) => {
-  const { code, slab, timeout = 5000 } = event.data;
-  
-  try {
-    // Create a timeout to prevent infinite loops
-    const timeoutId = setTimeout(() => {
-      self.postMessage({
-        success: false,
-        error: 'Execution timeout exceeded',
-        result: null
-      });
-    }, timeout);
+const post = (message: unknown) => (self as unknown as Worker).postMessage(message);
 
-    // Create the evaluation function in the worker's isolated context
-    const evalFunction = new Function('slab', code);
-    
-    // Execute the function
-    const result = evalFunction(slab);
-    
-    // Clear timeout if execution completed
-    clearTimeout(timeoutId);
-    
-    // Send result back to main thread
-    self.postMessage({
-      success: true,
-      error: null,
-      result: result
-    });
-    
-  } catch (error) {
-    // Send error back to main thread
-    self.postMessage({
-      success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
-      result: null
-    });
-  }
+self.addEventListener('message', async (event: MessageEvent) => {
+  const { id, code, slab, timeout } = event.data;
+  const result = await runRule(code, slab, timeout);
+  post({ id, ...result });
 });
 
-// Export empty object to make this a valid module
+// Tell the page once the engine is loaded, so time spent downloading and
+// compiling it never counts against a rule's time limit.
+preloadQuickJS().then(() => post({ ready: true }));
+
 export {};

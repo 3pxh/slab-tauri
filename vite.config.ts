@@ -6,6 +6,8 @@ const host = process.env.TAURI_DEV_HOST;
 // https://vitejs.dev/config/
 export default defineConfig(async () => ({
   plugins: [react()],
+  // The rule sandbox worker lazy-loads QuickJS, which needs ES module workers.
+  worker: { format: 'es' },
   define: {
     // Build-time feature flags - these get replaced at build time
     __DEBUG_LOGS_ENABLED__: false,

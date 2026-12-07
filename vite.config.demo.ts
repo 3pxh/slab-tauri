@@ -7,6 +7,8 @@ const host = process.env.TAURI_DEV_HOST;
 // Demo build configuration - removes puzzle creator functionality
 export default defineConfig(async () => ({
   plugins: [react()],
+  // The rule sandbox worker lazy-loads QuickJS, which needs ES module workers.
+  worker: { format: 'es' },
   define: {
     // Build-time feature flags - these get replaced at build time
   },

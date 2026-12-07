@@ -1,9 +1,20 @@
 import React from 'react';
 import AppHeader from './AppHeader';
 import { useNavigation } from '../utils/navigation';
+import { clearAllProgress } from '../lib/puzzleProgress';
+import { clearMyPuzzles } from '../lib/myPuzzles';
 
 const Delete: React.FC = () => {
   const { goHome } = useNavigation();
+  const [confirming, setConfirming] = React.useState(false);
+  const [cleared, setCleared] = React.useState(false);
+
+  const handleClear = () => {
+    clearAllProgress();
+    clearMyPuzzles();
+    setConfirming(false);
+    setCleared(true);
+  };
 
   return (
     <div className="w-full max-w-md mx-auto p-4">
@@ -13,43 +24,56 @@ const Delete: React.FC = () => {
         <div className="text-gray-800 leading-relaxed">
           <h2 className="text-2xl font-bold mt-6 mb-2">Delete your data</h2>
           <p className="mt-2">
-            You can remove your Slab 17 data on your own at any time. The steps below permanently delete your
-            account, puzzle progress, and any saved preferences tied to your email address.
+            Slab 17 has no accounts. Your puzzle progress and the list of puzzles you&apos;ve made are stored only on
+            this device, so you can remove them yourself at any time:
           </p>
-
-          <h3 className="text-xl font-semibold mt-6 mb-2">Before you begin</h3>
           <ul className="list-disc pl-6 mt-2 space-y-1">
-            <li>Make sure you are using the most recent version of the app.</li>
-            <li>Confirm you have access to the email address associated with your progress.</li>
+            <li>Uninstall the app, or clear your browser&apos;s data for this site; or</li>
+            <li>Use the button below to erase it now.</li>
           </ul>
 
-          <h3 className="text-xl font-semibold mt-6 mb-2">How to delete your data</h3>
-          <ol className="list-decimal pl-6 mt-2 space-y-2">
-            <li>
-              Open Slab 17 and sign in using the same method you used to save progress. This is required so we can verify you own the data.
-            </li>
-            <li>
-              Once signed in, tap the{' '}
-              <strong>
-                “Saving progress as &lt;your email&gt;”
-              </strong>{' '}
-              link. This opens the account details sheet.
-            </li>
-            <li>
-              Choose <strong>Delete account</strong>, then confirm. We immediately purge your account, puzzles,
-              and sync data from our systems.
-            </li>
-          </ol>
+          <div className="mt-4">
+            {cleared ? (
+              <p className="text-green-700 font-medium">Your Slab 17 data on this device has been erased.</p>
+            ) : confirming ? (
+              <div className="flex gap-2">
+                <button
+                  onClick={handleClear}
+                  className="flex-1 bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-md text-sm"
+                >
+                  Yes, erase everything
+                </button>
+                <button
+                  onClick={() => setConfirming(false)}
+                  className="px-3 py-2 border border-gray-300 rounded-md text-sm hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setConfirming(true)}
+                className="w-full bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-md text-sm"
+              >
+                Erase my data on this device
+              </button>
+            )}
+          </div>
 
           <p className="mt-4">
-            If you see a success message, the deletion is complete. If the app closes or you lose connection,
-            repeat the steps above—the delete action only runs after you confirm in step 3.
+            Puzzles you shared live inside their links, so they can&apos;t be recalled once sent, but erasing your data
+            removes them from this device.
+          </p>
+
+          <h3 className="text-xl font-semibold mt-6 mb-2">Accounts from older versions</h3>
+          <p className="mt-2">
+            Earlier versions of Slab 17 could save progress to an online account. If you had one and want it deleted,
+            contact support and we&apos;ll remove it.
           </p>
 
           <h3 className="text-xl font-semibold mt-6 mb-2">Need help?</h3>
           <p className="mt-2">
-            If you can’t sign in, no longer have access to your email, or run into errors while deleting your
-            account, please reach out so we can help you finish the process.
+            If you have any questions about your data, please reach out.
           </p>
           <p className="mt-2">
             <a href="/support" className="text-blue-600 underline">

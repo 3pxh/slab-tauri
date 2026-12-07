@@ -1,22 +1,22 @@
 import './index.css';
-import { createBrowserRouter, useLoaderData, Outlet } from 'react-router';
+import { useEffect, useState } from 'react';
+import { createBrowserRouter, useLoaderData, useLocation, Outlet } from 'react-router';
 import Home from './components/Home';
 import LevelSelect from './components/LevelSelect';
 import SlabPuzzle from './components/SlabPuzzle';
 import SlabPuzzleCreator from './components/SlabPuzzleCreator';
 import PuzzlesList from './components/PuzzlesList';
 import Tutorial from './components/Tutorial';
-import Logs from './components/Logs';
 import About from './components/About';
 import Support from './components/Support';
 import Privacy from './components/Privacy';
 import Delete from './components/Delete';
 import { DeepLinkHandler } from './components/DeepLinkHandler';
-import { VersionCheck } from './components/VersionCheck';
 import { DebugLogProvider } from './components/DebugLog';
-import { getPuzzle, getPuzzleByUuid, getAllDates } from './lib/supabase';
+import { getPuzzle, getPuzzleByUuid, getAllDates } from './lib/puzzles';
 import { createSlab } from './components/Slab';
-import { Puzzle } from './lib/supabase';
+import { Puzzle } from './lib/puzzles';
+import { readPuzzleLink } from './lib/puzzleLink';
 import { useNavigation } from './utils/navigation';
 
 // Loader functions for routes that need data
@@ -139,6 +139,30 @@ const PuzzleRoute = () => {
   return <SlabPuzzle puzzle={puzzle} slab={currentSlab} onHome={goHome} />;
 };
 
+// Reads, validates and plays a puzzle from the link fragment. Done in the
+// component rather than a loader because loaders don't see the fragment.
+const CommunityPuzzleRoute = () => {
+  const { hash } = useLocation();
+  const { goHome } = useNavigation();
+  const [state, setState] = useState<{ puzzle?: Puzzle; slab?: ReturnType<typeof createSlab>; error?: string }>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    setState({});
+    readPuzzleLink(hash).then(
+      puzzle => { if (!cancelled) setState({ puzzle, slab: createSlab() }); },
+      error => { if (!cancelled) setState({ error: error instanceof Error ? error.message : 'Invalid puzzle link' }); }
+    );
+    return () => { cancelled = true; };
+  }, [hash]);
+
+  if (state.error) return <ErrorBoundary error={new Error(state.error)} />;
+  if (!state.puzzle || !state.slab) {
+    return <div className="w-full h-full flex items-center justify-center text-gray-600">Checking puzzle…</div>;
+  }
+  return <SlabPuzzle key={state.puzzle.id} puzzle={state.puzzle} slab={state.slab} onHome={goHome} />;
+};
+
 const CreateRoute = () => {
   const { puzzle } = useLoaderData() as { puzzle: Puzzle };
   const { goHome, goToPuzzlesList } = useNavigation();
@@ -182,7 +206,6 @@ const ErrorBoundary = ({ error }: { error: Error }) => (
 // Root layout component that includes deep link handler and version check
 const RootLayout = () => (
   <DebugLogProvider>
-    <VersionCheck />
     <DeepLinkHandler />
     <Outlet />
   </DebugLogProvider>
@@ -216,6 +239,12 @@ const router = createBrowserRouter([
         errorElement: <ErrorBoundary error={new Error('Failed to load shared puzzle')} />
       },
       {
+        // Community puzzle: the whole puzzle is in the URL fragment.
+        path: '/p',
+        element: <CommunityPuzzleRoute />,
+        errorElement: <ErrorBoundary error={new Error('Failed to load puzzle')} />
+      },
+      {
         path: '/create',
         element: <CreateRoute />,
         loader: () => ({ puzzle: createDummyPuzzle() }),
@@ -231,11 +260,6 @@ const router = createBrowserRouter([
         element: <TutorialRoute />,
         loader: loadFirstPuzzle,
         errorElement: <ErrorBoundary error={new Error('Failed to load tutorial')} />
-      },
-      {
-        path: '/logs',
-        element: <Logs />,
-        errorElement: <ErrorBoundary error={new Error('Failed to load logs')} />
       },
       {
         path: '/about',

@@ -1,7 +1,29 @@
-import { supabase, PuzzleProgress, PuzzleProgressDeserialized, SerializedSlab } from './supabase'
+import { PuzzleProgress, PuzzleProgressDeserialized, SerializedSlab, isOfficialPuzzleId } from './puzzles'
 import { SlabData } from '../components/Slab'
-import { authService } from './auth'
 import { serializeSlab, deserializeSlab } from '../components/Slab'
+
+// All progress lives on this device, in localStorage, keyed by puzzle id.
+const STORAGE_KEY = 'slab.progress.v1'
+
+type ProgressStore = Record<string, PuzzleProgress>
+
+function readStore(): ProgressStore {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    const parsed = raw ? JSON.parse(raw) : {}
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+function writeStore(store: ProgressStore): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(store))
+}
+
+export function clearAllProgress(): void {
+  localStorage.removeItem(STORAGE_KEY)
+}
 
 export class PuzzleProgressService {
   private static instance: PuzzleProgressService
@@ -81,28 +103,7 @@ export class PuzzleProgressService {
   }
 
   async getProgress(puzzleId: string): Promise<PuzzleProgressDeserialized | null> {
-    const authState = authService.getAuthState()
-    console.log('📊 Getting progress for puzzle:', puzzleId, 'User:', authState.user?.id)
-    
-    if (!authState.isAuthenticated) {
-      console.error('❌ User not authenticated for getProgress')
-      throw new Error('User not authenticated')
-    }
-
-    const { data, error } = await supabase
-      .from('puzzle_progress')
-      .select('*')
-      .eq('puzzle_id', puzzleId)
-      .eq('user_id', authState.user.id)
-      .maybeSingle()
-
-    console.log('📊 Get progress response:', { data, error })
-    if (error) {
-      console.error('📊 Full error details:', JSON.stringify(error, null, 2))
-      throw new Error(`Failed to get puzzle progress: ${error.message}`)
-    }
-
-    // Deserialize slabs before returning
+    const data = readStore()[puzzleId]
     return data ? this.deserializeSlabsInProgress(data) : null
   }
 
@@ -146,104 +147,36 @@ export class PuzzleProgressService {
   }
 
   async saveProgress(progress: Omit<PuzzleProgressDeserialized, 'id' | 'user_id' | 'created_at' | 'updated_at'>): Promise<PuzzleProgressDeserialized> {
-    const authState = authService.getAuthState()
-    console.log('💾 Saving progress:', progress, 'User:', authState.user?.id)
-    
-    if (!authState.isAuthenticated) {
-      console.error('❌ User not authenticated for saveProgress')
-      throw new Error('User not authenticated')
+    const now = new Date().toISOString()
+    const store = readStore()
+    const existing = store[progress.puzzle_id]
+    const data: PuzzleProgress = {
+      ...this.serializeSlabsInProgress(progress),
+      last_played_at: now,
+      created_at: existing?.created_at ?? now,
+      updated_at: now,
     }
-
-    // Serialize slabs before saving to database
-    const serializedProgress = this.serializeSlabsInProgress(progress);
-    
-    const progressData = {
-      ...serializedProgress,
-      user_id: authState.user.id,
-      last_played_at: new Date().toISOString()
-    }
-
-    console.log('💾 Progress data to save:', progressData)
-
-    const { data, error } = await supabase
-      .from('puzzle_progress')
-      .upsert(progressData, { 
-        onConflict: 'puzzle_id,user_id',
-        ignoreDuplicates: false 
-      })
-      .select()
-      .single()
-
-    console.log('💾 Save progress response:', { data, error })
-
-    if (error) {
-      console.error('❌ Failed to save puzzle progress:', error)
-      throw new Error(`Failed to save puzzle progress: ${error.message}`)
-    }
-
-    // Deserialize the saved data before returning
+    store[progress.puzzle_id] = data
+    writeStore(store)
     return this.deserializeSlabsInProgress(data)
   }
 
   async getAllProgress(): Promise<PuzzleProgress[]> {
-    const authState = authService.getAuthState()
-    
-    if (!authState.isAuthenticated) {
-      throw new Error('User not authenticated')
-    }
-
-    const { data, error } = await supabase
-      .from('puzzle_progress')
-      .select('*')
-      .eq('user_id', authState.user.id)
-      .order('last_played_at', { ascending: false })
-
-    if (error) {
-      throw new Error(`Failed to get all puzzle progress: ${error.message}`)
-    }
-
-    return data || []
+    return Object.values(readStore())
+      .sort((a, b) => (b.last_played_at || '').localeCompare(a.last_played_at || ''))
   }
 
   async deleteProgress(puzzleId: string): Promise<void> {
-    const authState = authService.getAuthState()
-    
-    if (!authState.isAuthenticated) {
-      throw new Error('User not authenticated')
-    }
-
-    const { error } = await supabase
-      .from('puzzle_progress')
-      .delete()
-      .eq('puzzle_id', puzzleId)
-      .eq('user_id', authState.user.id)
-
-    if (error) {
-      throw new Error(`Failed to delete puzzle progress: ${error.message}`)
-    }
+    const store = readStore()
+    delete store[puzzleId]
+    writeStore(store)
   }
 
+  // Number of official puzzles solved (at least one trophy).
   async getSolvedPuzzlesCount(): Promise<number> {
-    const authState = authService.getAuthState()
-    
-    if (!authState.isAuthenticated) {
-      return 0
-    }
-
-    // Join with puzzles table to filter by George's creator_id
-    const { count, error } = await supabase
-      .from('puzzle_progress')
-      .select('*, puzzles!inner(creator_id)', { count: 'exact', head: true })
-      .eq('user_id', authState.user.id)
-      .eq('puzzles.creator_id', '3996a43b-86dd-4bda-8807-dc3d8e76e5a7')
-      .gte('trophies', 1)
-
-    if (error) {
-      console.error('Failed to get solved puzzles count:', error)
-      return 0
-    }
-
-    return count || 0
+    return Object.values(readStore())
+      .filter(p => isOfficialPuzzleId(p.puzzle_id) && p.trophies >= 1)
+      .length
   }
 
   // Helper methods for common operations

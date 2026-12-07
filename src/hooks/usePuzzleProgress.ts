@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { puzzleProgressService } from '../lib/puzzleProgress'
-import { PuzzleProgress, PuzzleProgressDeserialized } from '../lib/supabase'
+import { PuzzleProgress, PuzzleProgressDeserialized } from '../lib/puzzles'
 
 export function usePuzzleProgress(puzzleId?: string) {
   const [progress, setProgress] = useState<PuzzleProgressDeserialized | null>(null)

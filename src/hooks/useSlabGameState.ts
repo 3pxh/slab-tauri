@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Puzzle } from '../lib/supabase';
+import { Puzzle } from '../lib/puzzles';
 import { SlabData, areSlabsEqual, COLORS, deserializeSlab } from '../components/Slab';
 import { deepCopy } from '../utils';
 import { executeCodeSafely } from '../utils/sandbox';
@@ -582,7 +582,7 @@ export function useSlabGameState(puzzle: Puzzle, onPerfectGuess?: () => void): S
 
     try {
       // Execute the evaluation function in a secure sandbox
-      const result = await executeCodeSafely(puzzle.evaluate_fn, slab, 5000);
+      const result = await executeCodeSafely(puzzle.evaluate_fn, slab);
       if (result.success) {
         return result.result;
       } else {

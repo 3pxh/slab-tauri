@@ -1,6 +1,6 @@
 import React from 'react';
 import { FiAward } from 'react-icons/fi';
-import { getAllDatesWithDifficulty, PuzzleDate } from '../lib/supabase';
+import { getAllDatesWithDifficulty, PuzzleDate } from '../lib/puzzles';
 import { isTodayUTC, isTodayOrBefore } from '../utils';
 import AppHeader from './AppHeader';
 import DifficultyIndicator from './DifficultyIndicator';
@@ -8,8 +8,7 @@ import Slab, { COLORS, deserializeSlab } from './Slab';
 import ScrollButton from './ScrollButton';
 import { useNavigation } from '../utils/navigation';
 import { puzzleProgressService } from '../lib/puzzleProgress';
-import { PuzzleProgress } from '../lib/supabase';
-import { useAuth } from '../hooks/useAuth';
+import { PuzzleProgress } from '../lib/puzzles';
 
 interface LevelSelectProps {}
 
@@ -22,7 +21,6 @@ const LevelSelect: React.FC<LevelSelectProps> = () => {
   const [showScrollUpButton, setShowScrollUpButton] = React.useState(false);
   const [puzzleProgress, setPuzzleProgress] = React.useState<Map<string, PuzzleProgress>>(new Map());
   const { goToPuzzle, goHome } = useNavigation();
-  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
 
   // Fetch available puzzle dates with difficulty on component mount
   React.useEffect(() => {
@@ -47,13 +45,8 @@ const LevelSelect: React.FC<LevelSelectProps> = () => {
     fetchPuzzles();
   }, []);
 
-  // Fetch puzzle progress for all puzzles (only after auth is ready)
+  // Fetch puzzle progress for all puzzles
   React.useEffect(() => {
-    // Wait for auth to finish loading before fetching progress
-    if (isAuthLoading) {
-      return;
-    }
-
     const fetchProgress = async () => {
       try {
         const allProgress = await puzzleProgressService.getAllProgress();
@@ -69,11 +62,8 @@ const LevelSelect: React.FC<LevelSelectProps> = () => {
       }
     };
 
-    // Only fetch if authenticated (anonymous users are also authenticated)
-    if (isAuthenticated) {
-      fetchProgress();
-    }
-  }, [isAuthenticated, isAuthLoading]);
+    fetchProgress();
+  }, []);
 
   // Scroll detection for showing/hiding the scroll-to-bottom button
   React.useEffect(() => {

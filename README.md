@@ -9,6 +9,14 @@ Slab 17 by George Hoqqanen is marked CC0 1.0. See [LICENSE](LICENSE) for details
 ## About
 See [technical teardown](https://www.hoqqanen.com/2025/11/09/slab-technical-teardown/)
 
+## How puzzles work
+Everything runs on-device; the app needs no backend.
+- Official puzzles are bundled in `src/data/officialPuzzles.json`.
+- Progress is stored in `localStorage` (`src/lib/puzzleProgress.ts`).
+- Community puzzles live entirely in their share link: `https://slab17.com/p#v1.<base64url(deflate(json))>` (`src/lib/puzzleLink.ts`). Anyone can make one, no account needed, and a link can't be edited or deleted once shared. Every link is validated before it's played.
+- Puzzle rules are arbitrary JavaScript, so they only ever run inside QuickJS compiled to WebAssembly, in a Web Worker, with time, memory and stack limits (`src/utils/ruleEngine.ts`, `src/utils/sandbox.ts`).
+- `npm run check:puzzles` validates every official puzzle, round-trips them through links, and tests the sandbox.
+
 ## Dev
 - `npm run tauri dev` to run the app
 - `python iconGenerator.py` will take the icon in public/ and regen app icons
