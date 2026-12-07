@@ -5,7 +5,7 @@
 //      or a Guess slab (hidden; players must judge them to win)
 //   4. Publish: a checklist, warnings, and the share link
 import React from 'react';
-import { FiAlertTriangle, FiArrowLeft, FiCheck, FiCopy, FiStar, FiX } from 'react-icons/fi';
+import { FiAlertTriangle, FiArrowDown, FiArrowLeft, FiArrowUp, FiCheck, FiCopy, FiStar, FiTrash2, FiX } from 'react-icons/fi';
 import AppHeader from './AppHeader';
 import { Puzzle, OFFICIAL_PUZZLES, DIFFICULTY_LABELS } from '../lib/puzzles';
 import { createPuzzleLink } from '../lib/puzzleLink';
@@ -72,7 +72,8 @@ Output the code for a rule that returns true if`;
 const TEST_SLAB_POOL: SlabData[] = OFFICIAL_PUZZLES.slice().reverse()
   .flatMap(p => [...p.shown_examples, ...p.hidden_examples])
   .map(s => deserializeSlab(s));
-const TEST_SLAB_PAGE = 24;
+// Each "add test slabs" aims for this many of each: ★ and ✕.
+const TEST_SLABS_PER_KIND = 12;
 
 type Role = 'none' | 'example' | 'guess';
 interface Entry { id: number; slab: SlabData; role: Role }
@@ -146,13 +147,26 @@ const VerdictMark: React.FC<{ verdict: Verdict | undefined }> = ({ verdict }) =>
   return <div className={base}>{verdict ? <FiStar size={14} className="fill-yellow-400 text-yellow-500" /> : <FiX size={14} className="text-gray-500" />}</div>;
 };
 
-const RoleChip: React.FC<{ active: boolean; onClick: () => void; color: string; children: React.ReactNode }> = ({ active, onClick, color, children }) => (
-  <button
-    onClick={onClick}
-    className={`w-full px-1.5 py-1 text-xs font-semibold rounded-lg transition-colors ${active ? `${color} text-white` : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
-  >
+const CardButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
+  <button onClick={onClick} className={`w-full px-1.5 py-1 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1 ${className}`}>
     {children}
   </button>
+);
+
+const SlabSection: React.FC<{ title: string; count: number; accent: string; description: React.ReactNode; action?: React.ReactNode; children: React.ReactNode }> = ({ title, count, accent, description, action, children }) => (
+  <div className="mt-4">
+    <div className="flex items-start justify-between gap-3 mb-2">
+      <div>
+        <h4 className="font-bold text-gray-900 flex items-center gap-2">
+          <span className={`w-2.5 h-2.5 rounded-full ${accent}`} />
+          {title} <span className="text-gray-400 font-semibold tabular-nums">{count}</span>
+        </h4>
+        <p className="text-sm text-gray-600 mt-0.5">{description}</p>
+      </div>
+      {action}
+    </div>
+    <div className="p-2.5 rounded-xl bg-gray-100">{children}</div>
+  </div>
 );
 
 const ChecklistItem: React.FC<{ ok: boolean; children: React.ReactNode }> = ({ ok, children }) => (
@@ -173,8 +187,6 @@ const Warning: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 // ---------------------------------------------------------------------------
 
-type SlabsTab = 'all' | 'example' | 'guess' | 'none';
-
 type SlabPuzzleCreatorProps = {
   onHome: () => void;
   onViewPuzzles: () => void;
@@ -194,8 +206,12 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
   const [ruleStatus, setRuleStatus] = React.useState<'empty' | 'checking' | 'ok' | { error: string }>('empty');
   const [promptCopied, setPromptCopied] = React.useState(false);
   const [promptFallback, setPromptFallback] = React.useState<string | null>(null);
-  const [testSlabsAdded, setTestSlabsAdded] = React.useState(0);
-  const [tab, setTab] = React.useState<SlabsTab>('all');
+  // Test slabs from the official puzzles: which have been added, and the
+  // current rule's verdict on each (cleared when the code changes).
+  const poolUsedRef = React.useRef<Set<number>>(new Set());
+  const poolVerdictsRef = React.useRef<{ code: string; verdicts: Map<number, boolean | null> }>({ code: '', verdicts: new Map() });
+  const [isFindingTests, setIsFindingTests] = React.useState(false);
+  const [testNote, setTestNote] = React.useState<string | null>(null);
   const [isCreating, setIsCreating] = React.useState(false);
   const [createErrors, setCreateErrors] = React.useState<string[]>([]);
   const [createdUrl, setCreatedUrl] = React.useState<string | null>(null);
@@ -242,19 +258,54 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
     setEntries(prev => (prev.some(e => areSlabsEqual(e.slab, slab)) ? prev : [entry(slab), ...prev]));
   };
 
-  const addTestSlabs = () => {
-    const page = TEST_SLAB_POOL.slice(testSlabsAdded, testSlabsAdded + TEST_SLAB_PAGE);
-    setTestSlabsAdded(n => n + page.length);
-    setEntries(prev => {
-      const next = [...prev];
-      for (const slab of page) if (!next.some(e => areSlabsEqual(e.slab, slab))) next.push(entry(slab));
-      return next;
-    });
-    setTab('none');
+  // Add test slabs, aiming for an even split of ★ and ✕ under the current rule.
+  const addTestSlabs = async () => {
+    if (ruleStatus !== 'ok' || isFindingTests) return;
+    setIsFindingTests(true);
+    setTestNote(null);
+    if (poolVerdictsRef.current.code !== code) poolVerdictsRef.current = { code, verdicts: new Map() };
+    const cache = poolVerdictsRef.current.verdicts;
+    const used = poolUsedRef.current;
+    const starIdx: number[] = [];
+    const xIdx: number[] = [];
+    for (let i = 0; i < TEST_SLAB_POOL.length; i++) {
+      if (starIdx.length >= TEST_SLABS_PER_KIND && xIdx.length >= TEST_SLABS_PER_KIND) break;
+      if (used.has(i)) continue;
+      if (entries.some(e => areSlabsEqual(e.slab, TEST_SLAB_POOL[i]))) { used.add(i); continue; }
+      if (!cache.has(i)) {
+        const r = await executeCodeSafely(code, TEST_SLAB_POOL[i]);
+        if (codeRef.current !== code) { setIsFindingTests(false); return; }
+        cache.set(i, r.success ? r.result === true : null);
+      }
+      const v = cache.get(i);
+      if (v === true && starIdx.length < TEST_SLABS_PER_KIND) starIdx.push(i);
+      if (v === false && xIdx.length < TEST_SLABS_PER_KIND) xIdx.push(i);
+    }
+    // Alternate ★ and ✕ so the new slabs read as a mix.
+    const picked: number[] = [];
+    for (let k = 0; k < Math.max(starIdx.length, xIdx.length); k++) {
+      if (k < starIdx.length) picked.push(starIdx[k]);
+      if (k < xIdx.length) picked.push(xIdx[k]);
+    }
+    picked.forEach(i => used.add(i));
+    // New test slabs go first, so they're at the top of Unused.
+    setEntries(prev => [
+      ...picked.filter(i => !prev.some(e => areSlabsEqual(e.slab, TEST_SLAB_POOL[i]))).map(i => entry(TEST_SLAB_POOL[i])),
+      ...prev,
+    ]);
+    if (picked.length === 0) {
+      setTestNote('No test slabs left to add.');
+    } else if (starIdx.length < TEST_SLABS_PER_KIND || xIdx.length < TEST_SLABS_PER_KIND) {
+      const short = starIdx.length < xIdx.length ? '★' : '✕';
+      setTestNote(`Ran out of ${short} test slabs: added ${starIdx.length} ★ and ${xIdx.length} ✕. Build more ${short} slabs yourself.`);
+    } else {
+      setTestNote(`Added ${starIdx.length} ★ and ${xIdx.length} ✕ test slabs to Unused.`);
+    }
+    setIsFindingTests(false);
   };
 
   const setRole = (id: number, role: Role) =>
-    setEntries(prev => prev.map(e => (e.id === id ? { ...e, role: e.role === role ? 'none' : role } : e)));
+    setEntries(prev => prev.map(e => (e.id === id ? { ...e, role } : e)));
 
   // Guess slabs are revealed in list order, so they can be moved earlier.
   const moveEarlier = (id: number) => setEntries(prev => {
@@ -350,9 +401,10 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
   };
 
   // --- Slab list -------------------------------------------------------------
-  const counts = { all: entries.length, example: examples.length, guess: guesses.length, none: entries.length - examples.length - guesses.length };
-  const tabs: [SlabsTab, string][] = [['all', 'All'], ['example', 'Examples'], ['guess', 'Guess slabs'], ['none', 'Unused']];
-  const shown = tab === 'all' ? entries : entries.filter(e => e.role === tab);
+  const unused = entries.filter(e => e.role === 'none');
+  const toExample = 'bg-blue-50 text-blue-700 hover:bg-blue-100';
+  const toGuess = 'bg-orange-50 text-orange-700 hover:bg-orange-100';
+  const aside = 'bg-white text-gray-600 hover:bg-gray-200';
 
   const renderCard = (e: Entry, guessNumber?: number) => (
     <div key={e.id} className="w-[92px] flex flex-col gap-1">
@@ -366,23 +418,36 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
           <button
             onClick={() => removeEntry(e.id)}
             className="absolute bottom-1 right-1 w-6 h-6 rounded-full bg-white/90 text-gray-600 shadow flex items-center justify-center opacity-70 hover:opacity-100"
-            title="Remove slab"
-            aria-label="Remove slab"
+            title="Delete slab"
+            aria-label="Delete slab"
           >
-            <FiX size={13} />
+            <FiTrash2 size={12} />
           </button>
         )}
       </div>
-      <div className="flex flex-col gap-1">
-        <RoleChip active={e.role === 'example'} onClick={() => setRole(e.id, 'example')} color="bg-blue-500">Example</RoleChip>
-        <RoleChip active={e.role === 'guess'} onClick={() => setRole(e.id, 'guess')} color="bg-orange-500">Guess</RoleChip>
-      </div>
-      {guessNumber !== undefined && guessNumber > 1 && (
-        <button onClick={() => moveEarlier(e.id)} className="text-xs text-gray-500 hover:text-gray-800 flex items-center justify-center gap-1">
-          <FiArrowLeft size={12} /> Earlier
-        </button>
-      )}
+      {e.role === 'example' && <>
+        <CardButton onClick={() => setRole(e.id, 'guess')} className={toGuess}><FiArrowDown size={12} /> Guess</CardButton>
+        <CardButton onClick={() => setRole(e.id, 'none')} className={aside}>Set aside</CardButton>
+      </>}
+      {e.role === 'guess' && <>
+        <CardButton onClick={() => setRole(e.id, 'example')} className={toExample}><FiArrowUp size={12} /> Example</CardButton>
+        <CardButton onClick={() => setRole(e.id, 'none')} className={aside}>Set aside</CardButton>
+        {guessNumber !== undefined && guessNumber > 1 && (
+          <button onClick={() => moveEarlier(e.id)} className="text-xs text-gray-500 hover:text-gray-800 flex items-center justify-center gap-1">
+            <FiArrowLeft size={12} /> Earlier
+          </button>
+        )}
+      </>}
+      {e.role === 'none' && <>
+        <CardButton onClick={() => setRole(e.id, 'example')} className={toExample}><FiArrowUp size={12} /> Example</CardButton>
+        <CardButton onClick={() => setRole(e.id, 'guess')} className={toGuess}><FiArrowUp size={12} /> Guess</CardButton>
+      </>}
     </div>
+  );
+
+  const empty = (text: string) => <p className="text-sm text-gray-500 text-center py-6">{text}</p>;
+  const row = (list: Entry[], number?: (i: number) => number) => (
+    <div className="flex flex-wrap gap-x-3 gap-y-2">{list.map((e, i) => renderCard(e, number?.(i)))}</div>
   );
 
   return (
@@ -401,7 +466,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
         <div className="mb-4 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-blue-50 border border-blue-200 text-sm text-blue-900">
           <span>Prefilled with <strong>{PREFILL?.name}</strong> so you can try the builder.</span>
           <button
-            onClick={() => { setDraft(blankDraft(puzzle)); setIsPrefilled(false); setTab('all'); }}
+            onClick={() => { setDraft(blankDraft(puzzle)); setIsPrefilled(false); setTestNote(null); poolUsedRef.current = new Set(); }}
             className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-white border border-blue-200 font-semibold hover:bg-blue-100"
           >
             Start blank
@@ -468,15 +533,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
         </Card>
 
         <Card n={3} title="Slabs">
-          <div className="grid sm:grid-cols-2 gap-2 mb-3 text-sm">
-            <div className="px-3 py-2.5 rounded-xl bg-blue-50 text-blue-900">
-              <strong>Examples</strong> are shown, already judged, when the puzzle starts. Include a ★ and an ✕.
-            </div>
-            <div className="px-3 py-2.5 rounded-xl bg-orange-50 text-orange-900">
-              <strong>Guess slabs</strong> stay hidden. To win, players judge them, a third per guess, in this order.
-            </div>
-          </div>
-          <p className="text-sm text-gray-600">Build a slab and press <strong>Evaluate Slab</strong> to add it to your slabs.</p>
+          <p className="text-sm text-gray-600">Build a slab and press <strong>Evaluate Slab</strong>. It lands in Unused, below, with the rule's verdict.</p>
           <div className="-mx-4 sm:mx-0">
             <SlabMaker
               onCreate={addSlab}
@@ -489,59 +546,57 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
             />
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-1.5" role="tablist">
-              {tabs.map(([key, label]) => (
-                <button
-                  key={key}
-                  role="tab"
-                  aria-selected={tab === key}
-                  onClick={() => setTab(key)}
-                  className={`px-3 py-1.5 rounded-full text-sm font-semibold ${tab === key ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
-                >
-                  {label} <span className="opacity-70 tabular-nums">{counts[key]}</span>
-                </button>
-              ))}
-            </div>
-            {testSlabsAdded < TEST_SLAB_POOL.length && (
-              <button onClick={addTestSlabs} className="text-sm font-semibold text-blue-600 hover:text-blue-800">
-                + Add {TEST_SLAB_PAGE} test slabs
-              </button>
-            )}
-          </div>
+          <SlabSection
+            title="Examples" count={examples.length} accent="bg-blue-500"
+            description="Shown, already judged, when the puzzle starts. Include a ★ and an ✕."
+          >
+            {examples.length ? row(examples) : empty('Move slabs here with “Example”.')}
+          </SlabSection>
 
-          <div className="mt-3 p-2.5 rounded-xl bg-gray-100 min-h-[120px]">
-            {shown.length === 0 ? (
-              <p className="text-sm text-gray-500 text-center py-8">
-                {tab === 'all' ? 'No slabs yet. Build one above, or add test slabs.' : 'Nothing here yet.'}
-              </p>
-            ) : tab === 'guess' ? (
+          <SlabSection
+            title="Guess slabs" count={guesses.length} accent="bg-orange-500"
+            description="Hidden. To win, players judge them, a third per guess, in this order."
+          >
+            {guesses.length === 0 ? empty('Move slabs here with “Guess”.') : guesses.length < MIN_GUESS_POOL ? row(guesses, i => i + 1) : (
               <div className="space-y-4">
                 {batches.map((size, b) => {
                   const start = batches.slice(0, b).reduce((a, x) => a + x, 0);
-                  const group = guesses.slice(start, start + size);
-                  if (group.length === 0) return null;
                   return (
                     <div key={b}>
                       <div className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Guess {b + 1} · {size} slab{size === 1 ? '' : 's'}</div>
-                      <div className="flex flex-wrap gap-x-3 gap-y-2">{group.map((e, i) => renderCard(e, start + i + 1))}</div>
+                      {row(guesses.slice(start, start + size), i => start + i + 1)}
                     </div>
                   );
                 })}
                 {guesses.length > FULL_GUESS_POOL && (
-                  <div>
+                  <div className="opacity-60">
                     <div className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Never shown</div>
-                    <div className="flex flex-wrap gap-x-3 gap-y-2 opacity-60">{guesses.slice(FULL_GUESS_POOL).map((e, i) => renderCard(e, FULL_GUESS_POOL + i + 1))}</div>
+                    {row(guesses.slice(FULL_GUESS_POOL), i => FULL_GUESS_POOL + i + 1)}
                   </div>
                 )}
-                {guesses.length < MIN_GUESS_POOL && (
-                  <div className="flex flex-wrap gap-x-3 gap-y-2">{guesses.map((e, i) => renderCard(e, i + 1))}</div>
-                )}
               </div>
-            ) : (
-              <div className="flex flex-wrap gap-x-3 gap-y-2">{shown.map(e => renderCard(e))}</div>
             )}
-          </div>
+          </SlabSection>
+
+          <SlabSection
+            title="Unused" count={unused.length} accent="bg-gray-400"
+            description="Slabs you've built or added. Move the good ones up."
+            action={
+              <button
+                onClick={addTestSlabs}
+                disabled={ruleStatus !== 'ok' || isFindingTests}
+                title={ruleStatus === 'ok' ? 'Add test slabs from the official puzzles, half ★ and half ✕' : 'Add working rule code first'}
+                className="flex-shrink-0 px-3 py-1.5 rounded-lg text-sm font-semibold bg-white border border-gray-300 text-gray-800 hover:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed"
+              >
+                {isFindingTests ? 'Finding…' : '+ Test slabs'}
+              </button>
+            }
+          >
+            {testNote && (
+              <div className={`mb-2.5 px-3 py-2 rounded-lg text-sm ${testNote.startsWith('Added') ? 'bg-white text-gray-700' : 'bg-amber-50 text-amber-900 border border-amber-200'}`}>{testNote}</div>
+            )}
+            {unused.length ? row(unused) : empty(ruleStatus === 'ok' ? 'Build slabs above, or add test slabs: an even mix of ★ and ✕ from the official puzzles.' : 'Build slabs above. Once the rule code works, you can also add test slabs.')}
+          </SlabSection>
         </Card>
 
         <Card n={4} title="Publish">
