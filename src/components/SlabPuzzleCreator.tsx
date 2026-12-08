@@ -525,7 +525,16 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
     'Reminder: the code is the body of a function that receives `slab` and must return true or false. It must give the same answer every time for the same slab, cannot use Math.random, Date or any browser APIs, and must finish within half a second.',
   ].filter((line, i, all) => line !== '' || all[i - 1] !== '').join('\n') : '';
 
+  const [promptNeedsRule, setPromptNeedsRule] = React.useState(false);
   const copyPrompt = async () => {
+    if (!description.trim()) {
+      setPromptNeedsRule(true);
+      const field = document.getElementById('rule-description');
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      field?.focus({ preventScroll: true });
+      return;
+    }
+    setPromptNeedsRule(false);
     const text = `${RULE_CREATION_GUIDE} ${description.trim()}`;
     if (await copyText(text)) { setPromptCopied(true); setTimeout(() => setPromptCopied(false), 2500); }
     else setCopyFallback({ title: 'AI prompt', text });
@@ -808,13 +817,14 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
           </p>
           <button
             onClick={copyPrompt}
-            disabled={!description.trim()}
-            className="mb-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 disabled:bg-gray-300 disabled:cursor-not-allowed"
-            title={description.trim() ? undefined : 'Write the rule in words first'}
+            className="mb-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800"
           >
             {promptCopied ? <FiCheck size={15} /> : <FiCopy size={15} />}
             {promptCopied ? 'Prompt copied' : 'Copy AI prompt'}
           </button>
+          {promptNeedsRule && !description.trim() && (
+            <p className="-mt-1 mb-3 text-sm text-amber-700">Write the rule in words above first. The prompt includes it.</p>
+          )}
           <textarea
             id="evaluation-fn" rows={6} spellCheck={false} value={code} onChange={e => update({ code: e.target.value })}
             className={`${inputClass} font-mono text-sm`}
