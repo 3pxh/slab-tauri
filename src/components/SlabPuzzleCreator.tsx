@@ -124,9 +124,8 @@ function errorHint(message: string, code: string): string {
   return '';
 }
 
-// TEMPORARY: the builder opens prefilled with Paprika so the interface can be
-// tried end to end. Remove (or set to null) to open blank.
-const PREFILL = OFFICIAL_PUZZLES.find(p => p.name === 'Paprika') ?? null;
+// Set to an official puzzle to open the builder prefilled with it (for testing).
+const PREFILL = null as Puzzle | null;
 
 interface Draft {
   name: string;
