@@ -316,7 +316,32 @@ const ExperimentStep: React.FC<{ judged: Judged[]; onJudged: (j: Judged[]) => vo
 
 type GuessPhase = 'intro' | 'guessing' | 'won' | 'missed';
 
-const GuessStep: React.FC<{ phase: GuessPhase; setPhase: (p: GuessPhase) => void }> = ({ phase, setPhase }) => {
+// What the player has learned so far, kept in view while they guess: the rule,
+// the ideas it beat, and every judged slab.
+const WhatYouKnow: React.FC<{ judged: Judged[] }> = ({ judged }) => {
+  const evidence: Judged[] = [{ slab: EXAMPLES[0], star: true }, { slab: EXAMPLES[1], star: false }, ...judged];
+  const wrongIdeas = IDEAS.filter(idea => idea.test !== followsRule);
+  return (
+    <div className="mt-4 p-3 rounded-2xl bg-blue-50 border border-blue-100">
+      <div className="text-xs font-semibold uppercase tracking-wider text-blue-600 px-1">What you found</div>
+      <div className="mt-1.5 px-1 text-lg font-bold text-gray-900 flex items-center gap-2">
+        <Star size={18} /> if <span className="text-orange-600">it has an orange piece</span>
+      </div>
+      <div className="mt-1 px-1 text-sm text-gray-500 leading-snug">
+        Ruled out: {wrongIdeas.map((idea, i) => (
+          <React.Fragment key={idea.label}>{i > 0 && ' · '}<span className="line-through">{idea.label}</span></React.Fragment>
+        ))}
+      </div>
+      <div className="mt-3 flex gap-3 overflow-x-auto pb-1 px-1 pt-2">
+        {evidence.map((j, i) => (
+          <div key={i} className="flex-shrink-0"><JudgedSlab slab={j.slab} star={j.star} size="w-12 h-12" /></div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const GuessStep: React.FC<{ phase: GuessPhase; setPhase: (p: GuessPhase) => void; judged: Judged[] }> = ({ phase, setPhase, judged }) => {
   const [index, setIndex] = React.useState(0);
   const [right, setRight] = React.useState(0);
   const [wrong, setWrong] = React.useState(0);
@@ -343,6 +368,8 @@ const GuessStep: React.FC<{ phase: GuessPhase; setPhase: (p: GuessPhase) => void
         </>
       )}
 
+      <WhatYouKnow judged={judged} />
+
       {phase === 'intro' && (
         <div className="mt-6 flex flex-col items-center gap-2">
           <button
@@ -352,12 +379,11 @@ const GuessStep: React.FC<{ phase: GuessPhase; setPhase: (p: GuessPhase) => void
           >
             <FiPlay size={18} /> Try a practice guess
           </button>
-          <span className="text-sm text-gray-500">The rule is “It has an orange piece”.</span>
         </div>
       )}
 
       {phase === 'guessing' && (
-        <div className="-mx-4">
+        <div className="-mx-4 mt-2">
           <IndividualSlabGuesser
             currentSlab={GUESS_SLABS[index]}
             currentIndex={index}
@@ -394,7 +420,7 @@ const GuessStep: React.FC<{ phase: GuessPhase; setPhase: (p: GuessPhase) => void
         <div className="mt-6 p-5 rounded-2xl bg-gray-100 text-center">
           <div className="text-xl font-bold text-gray-900">{right} of 5 right. Close!</div>
           <p className="mt-1 text-gray-700">
-            In a real puzzle that would use up one of your 3 guesses. Remember, the rule is “It has an orange piece”.
+            In a real puzzle that would use up one of your 3 guesses. Look for orange, then try again.
           </p>
           <button data-sound="guess" onClick={() => { sound.guessStart(); start(); }} className="mt-4 px-6 py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-600 text-white font-semibold">
             Try again
@@ -452,7 +478,8 @@ const Tutorial: React.FC<TutorialProps> = ({ onFirstPuzzle, onHome }) => {
     document.getElementById('root')?.scrollTo({ top: 0 });
   }, [step]);
 
-  // Interactive steps aren't required, but Next reads "Skip" until they're done.
+  // Most interactive steps aren't required (Next reads "Skip" until they're
+  // done), but the practice guess is: guessing is how every puzzle is won.
   const ideasLeft = IDEAS.filter(idea => !judged.some(j => idea.test(j.slab) !== j.star)).length;
   const stepDone = [
     true,
@@ -463,6 +490,7 @@ const Tutorial: React.FC<TutorialProps> = ({ onFirstPuzzle, onHome }) => {
     true,
   ][step];
   const isLast = step === STEP_COUNT - 1;
+  const locked = step === 4 && !stepDone;
   const hideNav = step === 4 && guessPhase === 'guessing';
 
   const next = () => {
@@ -494,7 +522,7 @@ const Tutorial: React.FC<TutorialProps> = ({ onFirstPuzzle, onHome }) => {
         {step === 1 && <BuildStep progress={build} onProgress={setBuild} />}
         {step === 2 && <PuzzleStep />}
         {step === 3 && <ExperimentStep judged={judged} onJudged={setJudged} />}
-        {step === 4 && <GuessStep phase={guessPhase} setPhase={setGuessPhase} />}
+        {step === 4 && <GuessStep phase={guessPhase} setPhase={setGuessPhase} judged={judged} />}
         {step === 5 && <ReadyStep />}
       </div>
 
@@ -508,11 +536,14 @@ const Tutorial: React.FC<TutorialProps> = ({ onFirstPuzzle, onHome }) => {
           </button>
           <button
             onClick={next}
+            disabled={locked}
             className={`flex-1 rounded-xl py-3.5 font-semibold flex items-center justify-center gap-2 transition-colors ${
-              stepDone ? 'bg-blue-500 hover:bg-blue-600 text-white shadow-md' : 'bg-white border-2 border-gray-200 text-gray-500 hover:bg-gray-50'
+              stepDone ? 'bg-blue-500 hover:bg-blue-600 text-white shadow-md'
+                : locked ? 'bg-gray-50 border-2 border-gray-100 text-gray-400 cursor-not-allowed'
+                : 'bg-white border-2 border-gray-200 text-gray-500 hover:bg-gray-50'
             }`}
           >
-            {isLast ? 'Play puzzle #1' : stepDone ? 'Next' : 'Skip'} <FiArrowRight size={18} />
+            {locked ? <><FiLock size={16} /> Win the guess first</> : <>{isLast ? 'Play puzzle #1' : stepDone ? 'Next' : 'Skip'} <FiArrowRight size={18} /></>}
           </button>
         </div>
       )}

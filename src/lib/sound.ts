@@ -70,7 +70,7 @@ function buildGraph(c: Ctx): void {
   master.connect(comp).connect(ctx.destination);
 
   const reverb = ctx.createConvolver();
-  reverb.buffer = makeImpulse(ctx, 2.4, 2.6);
+  reverb.buffer = makeImpulse(ctx, 1.7, 3.2);
   const tone = ctx.createBiquadFilter();
   tone.type = 'lowpass';
   tone.frequency.value = 5200;
@@ -408,27 +408,27 @@ const raw = {
 
   /** Every slab in a round right. */
   perfectRound() {
-    [5, 7, 9, 10, 12].forEach((s, i) => bell(note(s), 0.06, i * 0.07, 1.2, 0.45, (i - 2) * 0.15));
-    noise({ at: 0.3, decay: 0.6, gain: 0.02, freq: 7000, q: 0.8, reverb: 0.6 });
+    [5, 7, 9, 10, 12].forEach((s, i) => bell(note(s), 0.06, i * 0.07, 0.8, 0.4, (i - 2) * 0.15));
+    noise({ at: 0.3, decay: 0.4, gain: 0.02, freq: 7000, q: 0.8, reverb: 0.6 });
   },
 
   /** A round with misses: a gentle resolving cadence, not a scolding. */
   missedRound() {
     marimba(note(7), 0.08, 0, 0.3);
     marimba(note(6), 0.07, 0.14, 0.3);
-    pad([note(-2), note(1), note(3)], 0.035, 0.2, 0.3, 0.2, 1.4, 900);
+    pad([note(-2), note(1), note(3)], 0.035, 0.2, 0.3, 0.1, 0.9, 900);
   },
 
   /** A new badge: a small fanfare. */
   win() {
-    pad([note(0), note(2), note(5)], 0.045, 0, 0.4, 0.6, 2.2, 1800);
-    [10, 12, 13, 15].forEach((s, i) => bell(note(s), 0.065, 0.05 + i * 0.1, 1.3, 0.45, (i - 1.5) * 0.2));
+    pad([note(0), note(2), note(5)], 0.045, 0, 0.3, 0.3, 1.2, 1800);
+    [10, 12, 13, 15].forEach((s, i) => bell(note(s), 0.065, 0.05 + i * 0.1, 0.9, 0.4, (i - 1.5) * 0.2));
     marimba(note(15), 0.08, 0.5, 0.4);
   },
 
   /** All guesses used without a win. */
   outOfGuesses() {
-    pad([note(-5), note(-2), note(1)], 0.04, 0, 0.5, 0.4, 2.0, 800);
+    pad([note(-5), note(-2), note(1)], 0.04, 0, 0.4, 0.2, 1.2, 800);
     marimba(note(4), 0.06, 0.2, 0.4);
     marimba(note(1), 0.06, 0.45, 0.4);
   },
@@ -437,16 +437,16 @@ const raw = {
   puzzleStart(seed: string) {
     if (!throttle('puzzleStart', 1500)) return;
     const chord = CHORDS[hash(seed) % CHORDS.length];
-    pad(chord, 0.032, 0, 0.9, 0.6, 2.8, 1200);
-    noise({ decay: 1.6, gain: 0.012, freq: 1800, q: 0.5, attack: 0.8, reverb: 0.7 });
-    bell(chord[3] * 2, 0.03, 0.45, 1.6, 0.6, 0.2);
+    pad(chord, 0.032, 0, 0.6, 0.3, 1.6, 1200);
+    noise({ decay: 1.0, gain: 0.012, freq: 1800, q: 0.5, attack: 0.5, reverb: 0.6 });
+    bell(chord[3] * 2, 0.03, 0.35, 1.1, 0.5, 0.2);
   },
 
   /** Revealing a rule: a shimmering rise into a warm chord. */
   reveal() {
-    pad([note(0), note(3), note(7)], 0.04, 0, 0.6, 0.8, 2.6, 1600);
-    [5, 7, 8, 10, 12, 13, 15].forEach((s, i) => bell(note(s), 0.04, i * 0.075, 1.4, 0.55, (i - 3) * 0.12));
-    noise({ decay: 0.9, gain: 0.015, freq: 6000, q: 0.7, attack: 0.4, reverb: 0.7 });
+    pad([note(0), note(3), note(7)], 0.04, 0, 0.5, 0.4, 1.5, 1600);
+    [5, 7, 8, 10, 12, 13, 15].forEach((s, i) => bell(note(s), 0.04, i * 0.075, 1.0, 0.45, (i - 3) * 0.12));
+    noise({ decay: 0.6, gain: 0.015, freq: 6000, q: 0.7, attack: 0.3, reverb: 0.6 });
   },
 
   /** A small accomplishment (tutorial checklist, idea ruled out). */
@@ -479,7 +479,7 @@ const raw = {
 
   /** Something finished well (a link created). */
   success() {
-    [9, 12, 14].forEach((s, i) => bell(note(s), 0.06, i * 0.08, 1.0, 0.35));
+    [9, 12, 14].forEach((s, i) => bell(note(s), 0.06, i * 0.08, 0.8, 0.3));
   },
 
   /** A problem the player should notice (rule error). */
@@ -506,9 +506,9 @@ const raw = {
 // celebrations a little louder (~0.2-0.35), ambience soft (~0.18).
 const LEVELS: Partial<Record<keyof typeof raw, number>> = {
   tap: 4, press: 6.5, clack: 7, split: 3.2, paint: 5, swatch: 5.5, undo: 2.3, reset: 0.9,
-  verdict: 1.7, guessStart: 1.3, right: 2.6, wrong: 1.35, perfectRound: 1.25, missedRound: 1,
-  win: 1, outOfGuesses: 0.8, puzzleStart: 0.65, reveal: 0.9, check: 1.6, strike: 2.2,
-  move: 4, arrive: 1.9, remove: 3.8, success: 1.2, problem: 1.8, page: 1.5, unmute: 1.35,
+  verdict: 1.7, guessStart: 1.3, right: 2.6, wrong: 1.35, perfectRound: 1.0, missedRound: 0.85,
+  win: 0.8, outOfGuesses: 0.65, puzzleStart: 0.5, reveal: 0.7, check: 1.6, strike: 2.2,
+  move: 4, arrive: 1.9, remove: 3.8, success: 1.0, problem: 1.8, page: 1.5, unmute: 1.35,
 };
 
 export const sound = Object.fromEntries(
