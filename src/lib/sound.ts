@@ -349,15 +349,14 @@ const raw = {
     }
   },
 
-  /** Paint spreading over a piece: a soft, widening swell; pitch follows the color. */
+  /** Paint spreading over a piece: a soft, round bloop; pitch follows the color. */
   paint(color: number) {
-    const f = color === 0 ? note(3) : note(5 + color);
-    // Two slightly detuned voices drifting apart in the stereo field, easing up into pitch.
-    tone({ freq: f * 0.97, slideTo: f, slideTime: 0.12, attack: 0.025, decay: 0.26, gain: 0.07, type: 'triangle', filter: 1800, detune: -6, reverb: 0.08, pan: -0.3 });
-    tone({ freq: f * 0.97, slideTo: f, slideTime: 0.12, attack: 0.025, decay: 0.26, gain: 0.07, type: 'triangle', filter: 1800, detune: 6, reverb: 0.08, pan: 0.3 });
-    tone({ freq: f * 1.5, attack: 0.04, decay: 0.22, gain: 0.02, reverb: 0.15 });
-    // A soft wash whose filter opens up, like color flowing outward.
-    noise({ decay: 0.2, gain: 0.012, freq: 500, sweepTo: 2600, type: 'lowpass', q: 0.7, attack: 0.03, reverb: 0.1 });
+    // Kept in a low, warm range (about 200-600 Hz): higher bloops start to sound sharp.
+    const f = color === 0 ? note(-2) : note(color);
+    // Pure sines only (no noise, no bright harmonics), bending up into the note.
+    tone({ freq: f * 0.7, slideTo: f, slideTime: 0.07, attack: 0.012, decay: 0.2, gain: 0.08, detune: -4, reverb: 0.06, pan: -0.15 });
+    tone({ freq: f * 0.7, slideTo: f, slideTime: 0.07, attack: 0.012, decay: 0.2, gain: 0.08, detune: 4, reverb: 0.06, pan: 0.15 });
+    tone({ freq: f * 0.35, slideTo: f / 2, slideTime: 0.07, attack: 0.015, decay: 0.16, gain: 0.05 });
   },
 
   /** Picking a color swatch. */
