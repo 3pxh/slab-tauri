@@ -699,6 +699,9 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
   const applyColorToGroup = (colorIndex: number, cellCoords?: {row: number, col: number}) => {
     const targetCell = cellCoords || selectedCell;
     if (targetCell === null) return;
+    // Painting a piece the color it already is changes nothing: no sound, no undo step.
+    const currentGroup = slab.groups[slab.cells[targetCell.row][targetCell.col].groupId];
+    if (currentGroup && currentGroup.color === colorIndex) return;
     sound.paint(colorIndex);
     // Persist snapshot before coloring
     pushHistory();

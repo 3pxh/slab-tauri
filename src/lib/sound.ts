@@ -349,11 +349,15 @@ const raw = {
     }
   },
 
-  /** Paint dropping onto a piece; pitch follows the color. */
+  /** Paint spreading over a piece: a soft, widening swell; pitch follows the color. */
   paint(color: number) {
     const f = color === 0 ? note(3) : note(5 + color);
-    tone({ freq: f * 1.6, slideTo: f, slideTime: 0.05, decay: 0.16, gain: 0.09, reverb: 0.03 });
-    noise({ decay: 0.03, gain: 0.03, freq: 3000, q: 1.5, sweepTo: 1200 });
+    // Two slightly detuned voices drifting apart in the stereo field, easing up into pitch.
+    tone({ freq: f * 0.97, slideTo: f, slideTime: 0.12, attack: 0.025, decay: 0.26, gain: 0.07, type: 'triangle', filter: 1800, detune: -6, reverb: 0.08, pan: -0.3 });
+    tone({ freq: f * 0.97, slideTo: f, slideTime: 0.12, attack: 0.025, decay: 0.26, gain: 0.07, type: 'triangle', filter: 1800, detune: 6, reverb: 0.08, pan: 0.3 });
+    tone({ freq: f * 1.5, attack: 0.04, decay: 0.22, gain: 0.02, reverb: 0.15 });
+    // A soft wash whose filter opens up, like color flowing outward.
+    noise({ decay: 0.2, gain: 0.012, freq: 500, sweepTo: 2600, type: 'lowpass', q: 0.7, attack: 0.03, reverb: 0.1 });
   },
 
   /** Picking a color swatch. */
@@ -505,7 +509,7 @@ const raw = {
 // audible (~0.06), slab sounds present but short (~0.15-0.22), feedback and
 // celebrations a little louder (~0.2-0.35), ambience soft (~0.18).
 const LEVELS: Partial<Record<keyof typeof raw, number>> = {
-  tap: 4, press: 6.5, clack: 7, split: 3.2, paint: 5, swatch: 5.5, undo: 2.3, reset: 0.9,
+  tap: 4, press: 6.5, clack: 7, split: 3.2, paint: 2.1, swatch: 5.5, undo: 2.3, reset: 0.9,
   verdict: 1.7, guessStart: 1.3, right: 2.6, wrong: 1.35, perfectRound: 1.0, missedRound: 0.85,
   win: 0.8, outOfGuesses: 0.65, puzzleStart: 0.5, reveal: 0.7, check: 1.6, strike: 2.2,
   move: 4, arrive: 1.9, remove: 3.8, success: 1.0, problem: 1.8, page: 1.5, unmute: 1.35,
