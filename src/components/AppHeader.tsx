@@ -37,7 +37,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         />
         <div>
           <h1 className={`${titleClass} font-bold text-gray-800`}>Slab 17</h1>
-          <p className={`text-sm text-gray-600 italic ${titleSize === 'large' ? 'md:text-base' : ''}`}>a philosophical puzzle game</p>
+          <p className={`text-sm text-gray-600 italic ${titleSize === 'large' ? 'md:text-base' : ''}`}>what do you see?</p>
         </div>
       </div>
       <SoundToggle className="ml-auto self-start" />
