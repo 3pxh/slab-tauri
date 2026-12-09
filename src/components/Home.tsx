@@ -1,5 +1,5 @@
 import React from 'react';
-import { FiGrid, FiPlus, FiPlay, FiBookOpen, FiFolder } from 'react-icons/fi';
+import { FiGrid, FiPlus, FiPlay, FiBookOpen, FiFolder, FiHeart } from 'react-icons/fi';
 import { Link } from 'react-router';
 import AppHeader from './AppHeader';
 import { analytics } from '../utils/analytics';
@@ -11,6 +11,8 @@ import { DebugLogDisplay } from './DebugLog';
 import WelcomeScreen from './WelcomeScreen';
 import { LEVEL_REVIEW } from '../lib/reviewFlag';
 import AppStore from './AppStore';
+import SupportSheet from './SupportSheet';
+import { TipProduct, loadTipProducts } from '../lib/tipJar';
 
 const WELCOME_SCREEN_SEEN_KEY = 'slab_welcome_screen_seen';
 
@@ -60,6 +62,14 @@ const Home: React.FC<HomeProps> = () => {
   const [isNavigatingToTutorial, setIsNavigatingToTutorial] = React.useState(false);
   const [{ puzzle: nextPuzzle, resetInDays }] = React.useState<NextPuzzle>(findNextPuzzle);
   const [{ solved: solvedCount, failed: failedCount }] = React.useState(progressCountsNow);
+  // Tips (iOS app only): the Support button appears once the App Store has the products.
+  const [tipProducts, setTipProducts] = React.useState<TipProduct[]>([]);
+  const [showSupport, setShowSupport] = React.useState(false);
+  React.useEffect(() => {
+    let live = true;
+    loadTipProducts().then(p => { if (live) setTipProducts(p); });
+    return () => { live = false; };
+  }, []);
 
   React.useEffect(() => {
     analytics.homeViewed();
@@ -173,12 +183,24 @@ const Home: React.FC<HomeProps> = () => {
         </Link>
       )}
 
-      <button
-        onClick={goToAbout}
-        className="w-full mt-3 md:mt-4 bg-yellow-100 hover:bg-yellow-200 text-yellow-900 rounded-2xl px-4 py-3 md:py-4 md:text-lg transition-colors font-medium"
-      >
-        Why did you make Slab?
-      </button>
+      <div className={`mt-3 md:mt-4 grid gap-3 md:gap-4 ${tipProducts.length ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        <button
+          onClick={goToAbout}
+          className="w-full bg-yellow-100 hover:bg-yellow-200 text-yellow-900 rounded-2xl px-4 py-3 md:py-4 md:text-lg transition-colors font-medium"
+        >
+          Why did you make Slab?
+        </button>
+        {tipProducts.length > 0 && (
+          <button
+            onClick={() => setShowSupport(true)}
+            className="w-full bg-pink-100 hover:bg-pink-200 text-pink-900 rounded-2xl px-4 py-3 md:py-4 md:text-lg transition-colors font-medium flex items-center justify-center gap-2"
+          >
+            <FiHeart className="w-4 h-4 md:w-5 md:h-5 text-pink-500 fill-pink-500 flex-shrink-0" />
+            Support Slab
+          </button>
+        )}
+      </div>
+      {showSupport && <SupportSheet products={tipProducts} onClose={() => setShowSupport(false)} />}
 
       {isWeb && (
         <div className="mt-6 flex justify-center">
