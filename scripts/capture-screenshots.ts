@@ -69,7 +69,7 @@ const SCENES: Scene[] = [
     // Load a played-in slab into the editor so the board isn't blank.
     after: `document.querySelectorAll('[title="Click to edit in SlabMaker"]')[${PLAYING_SHOW}]?.click()`,
     title: 'Can you crack the secret rule?',
-    subtitle: 'Play scientist: form a hypothesis, test it, and solve the mystery.',
+    subtitle: 'Form hypotheses, run tests, gather facts, and uncover the truth.',
     bg: '#3B82F6',
   },
   {
