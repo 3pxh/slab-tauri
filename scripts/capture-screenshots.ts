@@ -90,7 +90,7 @@ const SCENES: Scene[] = [
   {
     name: 'home', path: '/',
     title: 'Free forever. No ads.',
-    subtitle: 'No account needed, either. Your progress stays on your device.',
+    subtitle: 'No account, no analytics, no data collected. Plays offline, even on an airplane.',
     bg: '#FACC15', fg: '#422006',
   },
 ];

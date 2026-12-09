@@ -32,7 +32,8 @@
       "icons/icon.ico"
     ],
     "iOS": {
-      "developmentTeam": "4H25332LKW"
+      "developmentTeam": "4H25332LKW",
+      "bundleVersion": "2.1.1"
     }
   },
   "plugins": {
