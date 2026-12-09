@@ -51,7 +51,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onStartTutorial, onSkip }
             onClick={handleStartTutorial}
             className="w-full bg-blue-500 hover:bg-blue-600 text-white rounded-lg p-6 transition-colors duration-200 shadow-lg flex items-center justify-center gap-3"
           >
-            <FiBookOpen size={24} />
+            <FiBookOpen size="1.5rem" />
             <span className="text-lg font-semibold">Learn to play</span>
           </button>
 
@@ -59,7 +59,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onStartTutorial, onSkip }
             onClick={handleSkip}
             className="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg p-6 transition-colors duration-200 flex items-center justify-center gap-3"
           >
-            <FiX size={24} />
+            <FiX size="1.5rem" />
             <span className="text-lg font-semibold">I've played before</span>
           </button>
         </div>

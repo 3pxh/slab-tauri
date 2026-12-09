@@ -59,7 +59,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
           className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors duration-200 p-1"
           aria-label="Close"
         >
-          <FiX size={24} />
+          <FiX size="1.5rem" />
         </button>
 
         {hasRemainingGuesses ? (
@@ -69,7 +69,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
             <div className="mb-6">
               <div className="flex justify-center mb-4">
                 <div className="relative">
-                  <FiAward className="text-yellow-500 fill-yellow-300" size={64} />
+                  <FiAward className="text-yellow-500 fill-yellow-300" size="4rem" />
                   {/* Celebration particles */}
                   <div className="absolute -top-2 -right-2 w-3 h-3 bg-yellow-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
                   <div className="absolute -top-1 -left-2 w-2 h-2 bg-yellow-300 rounded-full animate-bounce" style={{ animationDelay: '0.3s' }}></div>
@@ -89,7 +89,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                 onClick={onKeepPlaying}
                 className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
               >
-                <FiArrowRight size={20} />
+                <FiArrowRight size="1.25rem" />
                 Keep Guessing
               </button>
               <button
@@ -102,7 +102,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                 }}
                 className="w-full border-2 border-blue-500 text-blue-600 hover:bg-blue-50 font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
               >
-                <FiEye size={20} />
+                <FiEye size="1.25rem" />
                 Reveal the Rule
               </button>
               <p className="text-sm text-gray-500">
@@ -138,7 +138,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                   onClick={() => { sound.reveal(); setShowRule(true); }}
                   className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
                 >
-                  <FiEye size={20} />
+                  <FiEye size="1.25rem" />
                   Reveal Rule
                 </button>
               ) : (
@@ -155,7 +155,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                   onClick={onNextPuzzle}
                   className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
                 >
-                  <FiArrowRight size={20} />
+                  <FiArrowRight size="1.25rem" />
                   Next Puzzle
                 </button>
               )}
@@ -164,7 +164,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                 onClick={onGoToArchive}
                 className="w-full bg-purple-500 hover:bg-purple-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
               >
-                <FiArchive size={20} />
+                <FiArchive size="1.25rem" />
                 View Archive
               </button>
             </div>
@@ -176,7 +176,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
             <div className="mb-6">
               <div className="flex justify-center mb-4">
                 <div className="relative">
-                  <FiAward className="text-yellow-500 fill-yellow-300" size={64} />
+                  <FiAward className="text-yellow-500 fill-yellow-300" size="4rem" />
                   {/* Celebration particles */}
                   <div className="absolute -top-2 -right-2 w-3 h-3 bg-yellow-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
                   <div className="absolute -top-1 -left-2 w-2 h-2 bg-yellow-300 rounded-full animate-bounce" style={{ animationDelay: '0.3s' }}></div>
@@ -205,7 +205,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                   onClick={() => { sound.reveal(); setShowRule(true); }}
                   className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
                 >
-                  <FiEye size={20} />
+                  <FiEye size="1.25rem" />
                   Reveal Rule
                 </button>
               ) : (
@@ -222,7 +222,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                   onClick={onNextPuzzle}
                   className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
                 >
-                  <FiArrowRight size={20} />
+                  <FiArrowRight size="1.25rem" />
                   Next Puzzle
                 </button>
               )}
@@ -231,7 +231,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                 onClick={onGoToArchive}
                 className="w-full bg-purple-500 hover:bg-purple-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
               >
-                <FiArchive size={20} />
+                <FiArchive size="1.25rem" />
                 View Archive
               </button>
             </div>

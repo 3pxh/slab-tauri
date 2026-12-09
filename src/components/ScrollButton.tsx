@@ -41,7 +41,7 @@ const ScrollButton: React.FC<ScrollButtonProps> = ({
       title={title || defaultTitle}
       aria-label={ariaLabel || defaultAriaLabel}
     >
-      {direction === 'up' ? <FiChevronUp size={24} /> : <FiChevronDown size={24} />}
+      {direction === 'up' ? <FiChevronUp size="1.5rem" /> : <FiChevronDown size="1.5rem" />}
     </button>
   );
 };

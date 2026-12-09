@@ -37,7 +37,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
           title={title}
           aria-label={ariaLabel}
         >
-          <IoShare size={size} />
+          <IoShare size={`${size / 16}rem`} />
           <span>Share</span>
         </button>
       );
@@ -49,7 +49,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
           title={title}
           aria-label={ariaLabel}
         >
-          <IoShareOutline size={size} />
+          <IoShareOutline size={`${size / 16}rem`} />
         </button>
       );
     }
@@ -63,7 +63,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
           title={title}
           aria-label={ariaLabel}
         >
-          <FiShare2 size={size} />
+          <FiShare2 size={`${size / 16}rem`} />
           <span>Share</span>
         </button>
       );
@@ -75,7 +75,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
           title={title}
           aria-label={ariaLabel}
         >
-          <FiShare2 size={size} />
+          <FiShare2 size={`${size / 16}rem`} />
         </button>
       );
     }

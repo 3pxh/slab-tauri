@@ -40,7 +40,7 @@ const RuleDescriptionModal: React.FC<RuleDescriptionModalProps> = ({
             className="p-1 hover:bg-gray-100 rounded-full transition-colors"
             aria-label="Close modal"
           >
-            <FiX size={20} />
+            <FiX size="1.25rem" />
           </button>
         </div>
         

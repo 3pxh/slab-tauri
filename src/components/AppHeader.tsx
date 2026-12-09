@@ -25,7 +25,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
           onClick={onBack}
           className="flex items-center text-gray-600 hover:text-gray-800 transition-colors duration-200 mr-4"
         >
-          <FiArrowLeft size={20} />
+          <FiArrowLeft size="1.25rem" />
         </button>
       )}
       

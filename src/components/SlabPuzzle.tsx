@@ -504,7 +504,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
             title="Back to levels"
             aria-label="Go back"
           >
-            <FiArrowLeft size={20} />
+            <FiArrowLeft size="1.25rem" />
           </button>
           <div className="flex flex-col gap-1">
             <h2 className="text-lg font-semibold flex items-center gap-2">
@@ -524,7 +524,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
             <div className="flex items-center gap-2 text-sm text-gray-600">
               <div className="flex items-center">
                 {Array.from({ length: progress.trophies }, (_, i) => (
-                  <FiAward key={i} className="text-yellow-500 fill-yellow-300" size={16} />
+                  <FiAward key={i} className="text-yellow-500 fill-yellow-300" size="1rem" />
                 ))}
               </div>
             </div>
@@ -552,7 +552,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
             aria-label={`Toggle colorblind mode: ${colorblindMode}`}
           >
             <FiMonitor 
-              size={20} 
+              size="1.25rem" 
               className={colorblindMode === 'none' ? "text-blue-500" : "text-orange-500"} 
             />
             {colorblindMode !== 'none' && (
@@ -649,7 +649,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
                 return (
                   <div 
                     key={index} 
-                    className="flex flex-col relative w-20 h-20 md:w-28 md:h-28"
+                    className="flex flex-col relative w-20 h-20 md:w-32 md:h-32"
                     data-slab-index={index}
                     {...bindGestures(index, slab)}
                     style={{
@@ -684,11 +684,11 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
                         }}
                       >
                         {evaluationResult === undefined ? (
-                          <FiHelpCircle size={16} className="text-gray-500" />
+                          <FiHelpCircle size="1rem" className="text-gray-500" />
                         ) : evaluationResult ? (
-                          <FiStar size={16} className="fill-yellow-400 text-yellow-500" />
+                          <FiStar size="1rem" className="fill-yellow-400 text-yellow-500" />
                         ) : (
-                          <FiX size={16} className="text-gray-500" />
+                          <FiX size="1rem" className="text-gray-500" />
                         )}
                       </div>
                       {/* Archive button */}
@@ -706,7 +706,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
                           handleSlabArchive(slab);
                         }}
                       >
-                        <FiEyeOff size={12} />
+                        <FiEyeOff size="0.75rem" />
                       </button>
                     </div>
                   </div>
@@ -724,7 +724,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
                   }}
                   title="Randomize slab order"
                 >
-                  <PiShuffleBold size={14} />
+                  <PiShuffleBold size="0.875rem" />
                 </button>
                 <button
                   className="px-2 py-2 rounded text-sm bg-gray-100 hover:bg-gray-200 flex items-center justify-center w-8 h-8 md:w-10 md:h-10"
@@ -734,7 +734,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
                   }}
                   title="Sort by evaluation (black first, then white)"
                 >
-                  <FaArrowDownUpAcrossLine size={14} />
+                  <FaArrowDownUpAcrossLine size="0.875rem" />
                 </button>
               </div>
             </div>
@@ -750,7 +750,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
             onClick={handleToggleArchivedSlabs}
             aria-label={showArchivedSlabs ? "Hide archived slabs" : "Show archived slabs"}
           >
-            <FiEyeOff size={16} />
+            <FiEyeOff size="1rem" />
             <span>Archived Slabs ({archivedSlabs.length})</span>
             <span className={`ml-auto transition-transform ${showArchivedSlabs ? 'rotate-180' : ''}`}>
               ▼
@@ -767,7 +767,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
                   return (
                     <div 
                       key={index} 
-                      className="flex flex-col relative w-20 h-20 md:w-28 md:h-28"
+                      className="flex flex-col relative w-20 h-20 md:w-32 md:h-32"
                       {...bindArchivedGestures(index, slab)}
                     >
                       <div 
@@ -793,11 +793,11 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
                           }}
                         >
                           {evaluationResult === undefined ? (
-                            <FiHelpCircle size={16} className="text-gray-500" />
+                            <FiHelpCircle size="1rem" className="text-gray-500" />
                           ) : evaluationResult ? (
-                            <FiStar size={16} className="fill-yellow-400 text-yellow-500" />
+                            <FiStar size="1rem" className="fill-yellow-400 text-yellow-500" />
                           ) : (
-                            <FiX size={16} className="text-gray-500" />
+                            <FiX size="1rem" className="text-gray-500" />
                           )}
                         </div>
                         {/* Action buttons - only show when selected */}
@@ -814,7 +814,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
                                 handleSlabUnarchive(slab);
                               }}
                             >
-                              <FiEyeOff size={12} className="rotate-180" />
+                              <FiEyeOff size="0.75rem" className="rotate-180" />
                             </button>
                             {/* Delete button - only show if slab is not in puzzle definition */}
                             {!isSlabInPuzzleDefinition(slab) && (
@@ -828,7 +828,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
                                   handleSlabDelete(slab);
                                 }}
                               >
-                                <FiTrash2 size={12} />
+                                <FiTrash2 size="0.75rem" />
                               </button>
                             )}
                           </>

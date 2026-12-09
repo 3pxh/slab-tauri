@@ -90,10 +90,10 @@ const Home: React.FC<HomeProps> = () => {
   const isWeb = typeof window !== 'undefined' && !('__TAURI_INTERNALS__' in window);
 
   const tiles = [
-    { label: 'All puzzles', sub: `${OFFICIAL_PUZZLES.length} to solve`, icon: <FiGrid size={26} />, color: 'bg-purple-500 hover:bg-purple-600', onClick: () => { analytics.archiveViewed(); goToArchive(); } },
-    { label: 'Make a puzzle', sub: 'Stump a friend', icon: <FiPlus size={26} />, color: 'bg-green-500 hover:bg-green-600', onClick: () => { analytics.puzzleCreatorViewed(); goToCreate(); } },
-    { label: 'My puzzles', sub: 'Ones you made', icon: <FiFolder size={26} />, color: 'bg-teal-500 hover:bg-teal-600', onClick: () => goToPuzzlesList() },
-    { label: 'Tutorial', sub: 'Learn to play', icon: <FiBookOpen size={26} />, color: 'bg-orange-500 hover:bg-orange-600', onClick: () => { analytics.tutorialViewed(); goToTutorial(); } },
+    { label: 'All puzzles', sub: `${OFFICIAL_PUZZLES.length} to solve`, icon: <FiGrid size="1.625rem" />, color: 'bg-purple-500 hover:bg-purple-600', onClick: () => { analytics.archiveViewed(); goToArchive(); } },
+    { label: 'Make a puzzle', sub: 'Stump a friend', icon: <FiPlus size="1.625rem" />, color: 'bg-green-500 hover:bg-green-600', onClick: () => { analytics.puzzleCreatorViewed(); goToCreate(); } },
+    { label: 'My puzzles', sub: 'Ones you made', icon: <FiFolder size="1.625rem" />, color: 'bg-teal-500 hover:bg-teal-600', onClick: () => goToPuzzlesList() },
+    { label: 'Tutorial', sub: 'Learn to play', icon: <FiBookOpen size="1.625rem" />, color: 'bg-orange-500 hover:bg-orange-600', onClick: () => { analytics.tutorialViewed(); goToTutorial(); } },
   ];
 
   return (

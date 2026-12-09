@@ -179,9 +179,9 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
                   aria-hidden="true"
                 >
                   {slabIsStar ? (
-                    <FiStar size={20} className="fill-yellow-400 text-yellow-500" />
+                    <FiStar size="1.25rem" className="fill-yellow-400 text-yellow-500" />
                   ) : (
-                    <FiX size={20} className="text-gray-500" />
+                    <FiX size="1.25rem" className="text-gray-500" />
                   )}
                 </div>
               </>
@@ -205,7 +205,7 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
               </div>
               <div className="mt-2 text-base text-gray-700 flex items-center gap-1.5">
                 {slabIsStar ? (
-                  <>This slab gets a <FiStar size={17} className="fill-yellow-400 text-yellow-500" aria-label="star" /></>
+                  <>This slab gets a <FiStar size="1.0625rem" className="fill-yellow-400 text-yellow-500" aria-label="star" /></>
                 ) : (
                   <>This slab gets no star</>
                 )}
@@ -215,7 +215,7 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
             <p className="text-lg font-semibold text-gray-800 flex items-center gap-1.5">
               Does this slab get a
               <span className="inline-flex items-center">
-                <FiStar size={19} className="fill-yellow-400 text-yellow-500" aria-label="star" />?
+                <FiStar size="1.1875rem" className="fill-yellow-400 text-yellow-500" aria-label="star" />?
               </span>
             </p>
           )}
@@ -231,7 +231,7 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
             onClick={handleSubmit}
             title="Continue"
           >
-            <FiArrowRight size={20} />
+            <FiArrowRight size="1.25rem" />
           </button>
         </div>
       ) : (
@@ -253,7 +253,7 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
                 title="Guess: This is not a star"
               >
                 <FiX 
-                  size={24} 
+                  size="1.5rem" 
                   className={selectedGuess === 'not-star' ? 'text-gray-800' : selectedGuess === 'star' ? 'text-gray-400' : 'text-gray-600'} 
                 />
               </button>
@@ -271,7 +271,7 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
                 title="Guess: This is a star"
               >
                 <FiStar 
-                  size={24} 
+                  size="1.5rem" 
                   className={selectedGuess === 'star' ? 'text-yellow-800 fill-yellow-800' : selectedGuess === 'not-star' ? 'text-gray-400' : 'text-yellow-600'} 
                 />
               </button>
@@ -284,7 +284,7 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
               title="Proceed to next slab"
               autoFocus
             >
-              <FiArrowRight size={24} />
+              <FiArrowRight size="1.5rem" />
             </button>
           )}
         </div>

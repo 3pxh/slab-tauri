@@ -121,9 +121,9 @@ const LevelSelect: React.FC = () => {
                           <div className="mt-1 flex items-center gap-3 text-sm text-gray-600 empty:hidden">
                             {trophies > 0 ? (
                               <span className="flex items-center gap-0.5 text-green-700">
-                                <FiCheck size={14} />
+                                <FiCheck size="0.875rem" />
                                 {Array.from({ length: trophies }, (_, i) => (
-                                  <FiAward key={i} className="text-yellow-500 fill-yellow-300" size={14} />
+                                  <FiAward key={i} className="text-yellow-500 fill-yellow-300" size="0.875rem" />
                                 ))}
                               </span>
                             ) : null}

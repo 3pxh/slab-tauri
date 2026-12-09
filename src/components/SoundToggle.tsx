@@ -16,7 +16,7 @@ const SoundToggle: React.FC<{ className?: string }> = ({ className = '' }) => {
       aria-label={label}
       aria-pressed={muted}
     >
-      {muted ? <FiVolumeX size={20} /> : <FiVolume2 size={20} />}
+      {muted ? <FiVolumeX size="1.25rem" /> : <FiVolume2 size="1.25rem" />}
     </button>
   );
 };

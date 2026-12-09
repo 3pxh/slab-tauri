@@ -90,7 +90,7 @@ const Mark: React.FC<{ star: boolean; size?: number }> = ({ star, size = 18 }) =
     className="w-7 h-7 rounded-full bg-white border-2 border-gray-200 shadow flex items-center justify-center"
     aria-label={star ? 'star' : 'no star'}
   >
-    {star ? <FiStar size={size - 2} className="fill-yellow-400 text-yellow-500" /> : <FiX size={size - 2} className="text-gray-500" />}
+    {star ? <FiStar size={`${(size - 2) / 16}rem`} className="fill-yellow-400 text-yellow-500" /> : <FiX size={`${(size - 2) / 16}rem`} className="text-gray-500" />}
   </div>
 );
 
@@ -105,10 +105,10 @@ const JudgedSlab: React.FC<{ slab: SlabData; star: boolean; label?: string; size
 );
 
 const Star: React.FC<{ size?: number }> = ({ size = 16 }) => (
-  <FiStar size={size} className="inline fill-yellow-400 text-yellow-500 -mt-0.5" aria-label="star" />
+  <FiStar size={`${size / 16}rem`} className="inline fill-yellow-400 text-yellow-500 -mt-0.5" aria-label="star" />
 );
 const Cross: React.FC<{ size?: number }> = ({ size = 16 }) => (
-  <FiX size={size} className="inline text-gray-500 -mt-0.5" aria-label="X" />
+  <FiX size={`${size / 16}rem`} className="inline text-gray-500 -mt-0.5" aria-label="X" />
 );
 
 const Check: React.FC<{ done: boolean; children: React.ReactNode }> = ({ done, children }) => (
@@ -118,7 +118,7 @@ const Check: React.FC<{ done: boolean; children: React.ReactNode }> = ({ done, c
         done ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 text-transparent'
       }`}
     >
-      <FiCheck size={14} strokeWidth={3} />
+      <FiCheck size="0.875rem" strokeWidth={3} />
     </span>
     <span className={`text-base leading-snug ${done ? 'text-gray-400 line-through' : 'text-gray-800'}`}>{children}</span>
   </li>
@@ -139,11 +139,11 @@ const IntroStep: React.FC = () => (
           <div className="w-20 h-20">
             <SlabComponent slab={slab} size="small" className="w-full h-full" colors={COLORS} colorblindMode="none" getColorblindOverlay={() => null} />
           </div>
-          <FiArrowRight className="text-gray-400" size={20} />
+          <FiArrowRight className="text-gray-400" size="1.25rem" />
           <div className="px-3 py-2 rounded-xl bg-gray-800 text-white text-sm font-semibold flex items-center gap-1.5">
-            <FiLock size={14} /> Secret rule
+            <FiLock size="0.875rem" /> Secret rule
           </div>
-          <FiArrowRight className="text-gray-400" size={20} />
+          <FiArrowRight className="text-gray-400" size="1.25rem" />
           <Mark star={star} size={20} />
         </div>
       ))}
@@ -196,7 +196,7 @@ const BuildStep: React.FC<{ progress: BuildProgress; onProgress: (p: BuildProgre
         <SlabMaker onCreate={() => {}} colors={COLORS} colorblindMode="none" hideControls onChange={handleChange} />
       </div>
       <p className={`text-sm text-center ${allDone ? 'text-green-700 font-semibold' : 'text-gray-500'}`}>
-        {allDone ? "That's everything. You can build any slab now!" : <>Made a mess? <FiRotateCcw className="inline -mt-0.5" size={13} /> undoes and the button on the right starts over.</>}
+        {allDone ? "That's everything. You can build any slab now!" : <>Made a mess? <FiRotateCcw className="inline -mt-0.5" size="0.8125rem" /> undoes and the button on the right starts over.</>}
       </p>
     </>
   );
@@ -377,7 +377,7 @@ const GuessStep: React.FC<{ phase: GuessPhase; setPhase: (p: GuessPhase) => void
             onClick={() => { sound.guessStart(); start(); }}
             className="px-8 py-3 rounded-xl bg-yellow-500 hover:bg-yellow-600 text-white font-semibold text-lg shadow-md flex items-center gap-2"
           >
-            <FiPlay size={18} /> Try a practice guess
+            <FiPlay size="1.125rem" /> Try a practice guess
           </button>
         </div>
       )}
@@ -507,7 +507,7 @@ const Tutorial: React.FC<TutorialProps> = ({ onFirstPuzzle, onHome }) => {
     <div className="w-full max-w-md md:max-w-2xl mx-auto min-h-full flex flex-col">
       <div className="flex items-center justify-between px-4 pt-4">
         <button onClick={onHome} className="p-2 -ml-2 rounded-lg text-gray-600 hover:bg-gray-100" aria-label="Leave tutorial">
-          <FiX size={22} />
+          <FiX size="1.375rem" />
         </button>
         <div className="flex gap-1.5" aria-label={`Step ${step + 1} of ${STEP_COUNT}`}>
           {Array.from({ length: STEP_COUNT }, (_, i) => (
@@ -532,7 +532,7 @@ const Tutorial: React.FC<TutorialProps> = ({ onFirstPuzzle, onHome }) => {
             onClick={() => { sound.page(false); if (step === 0) onHome(); else setStep(s => s - 1); }}
             className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl py-3.5 font-semibold flex items-center justify-center gap-2"
           >
-            <FiArrowLeft size={18} /> Back
+            <FiArrowLeft size="1.125rem" /> Back
           </button>
           <button
             onClick={next}
@@ -543,7 +543,7 @@ const Tutorial: React.FC<TutorialProps> = ({ onFirstPuzzle, onHome }) => {
                 : 'bg-white border-2 border-gray-200 text-gray-500 hover:bg-gray-50'
             }`}
           >
-            {locked ? <><FiLock size={16} /> Win the guess first</> : <>{isLast ? 'Play puzzle #1' : stepDone ? 'Next' : 'Skip'} <FiArrowRight size={18} /></>}
+            {locked ? <><FiLock size="1rem" /> Win the guess first</> : <>{isLast ? 'Play puzzle #1' : stepDone ? 'Next' : 'Skip'} <FiArrowRight size="1.125rem" /></>}
           </button>
         </div>
       )}

@@ -827,7 +827,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
           >
           {evaluationResult ? (
             <FiStar 
-              size={48} 
+              size="3rem" 
               className="fill-yellow-400 text-yellow-500"
               style={{
                 filter: 'drop-shadow(1px 1px 0 white) drop-shadow(-1px -1px 0 white) drop-shadow(1px -1px 0 white) drop-shadow(-1px 1px 0 white)',
@@ -837,7 +837,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
             />
           ) : (
             <FiX 
-              size={48} 
+              size="3rem" 
               className="text-gray-500"
               style={{
                 filter: 'drop-shadow(1px 1px 0 white) drop-shadow(-1px -1px 0 white) drop-shadow(1px -1px 0 white) drop-shadow(-1px 1px 0 white)',
@@ -860,7 +860,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
             disabled={history.length === 0}
             title={history.length === 0 ? 'Nothing to undo' : 'Undo last action'}
           >
-            <FiRotateCcw size={16} />
+            <FiRotateCcw size="1rem" />
           </button>
           
           {/* Color swatches - filter out duplicates, keeping first occurrence */}
@@ -918,7 +918,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
             onClick={handleReset}
             title="Reset to a new slab"
           >
-            <FiRefreshCw size={16} />
+            <FiRefreshCw size="1rem" />
           </button>
         </div>
       </div>

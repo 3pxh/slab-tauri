@@ -49,27 +49,27 @@ const FILL = `const fill = (sel, v) => { const el = document.querySelector(sel);
   Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, v);
   el.dispatchEvent(new Event('input', { bubbles: true })); };`;
 
-type Scene = { name: string; path: string; after?: string; title: string; subtitle: string; bg: string };
+type Scene = { name: string; path: string; after?: string; title: string; subtitle: string; bg: string; fg?: string };
 // In listing order: the hook first, then how it plays, then what else is in it.
 const SCENES: Scene[] = [
   {
     name: 'puzzle', path: `/puzzle/${PLAYING}`,
     // Load a played-in slab into the editor so the board isn't blank.
     after: `document.querySelectorAll('[title="Click to edit in SlabMaker"]')[${PLAYING_SHOW}]?.click()`,
-    title: 'Crack the secret rule',
-    subtitle: 'Paint a slab and test it. Stars mark the slabs that follow the rule.',
+    title: 'Can you crack the secret rule?',
+    subtitle: 'Play scientist: form a hypothesis, test it, and solve the mystery.',
     bg: '#3B82F6',
   },
   {
     name: 'guess', path: `/puzzle/${GUESSING}`,
     title: 'Then prove it',
-    subtitle: 'Judge slabs you’ve never seen. Get them all right to win.',
+    subtitle: 'Test your predictions in new situations. Get them all right to win.',
     bg: '#A855F7',
   },
   {
     name: 'all-puzzles', path: '/archive',
     title: `${PUZZLE_COUNT} handmade puzzles`,
-    subtitle: 'From gentle warm-ups to expert head-scratchers.',
+    subtitle: 'From only somewhat difficult warm-ups to expert head-scratchers.',
     bg: '#F97316',
   },
   {
@@ -89,9 +89,9 @@ const SCENES: Scene[] = [
   },
   {
     name: 'home', path: '/',
-    title: 'No account needed',
-    subtitle: 'No sign-up, no login. Your progress stays on your device.',
-    bg: '#1F2937',
+    title: 'Free forever. No ads.',
+    subtitle: 'No account needed, either. Your progress stays on your device.',
+    bg: '#FACC15', fg: '#422006',
   },
 ];
 
@@ -154,13 +154,16 @@ function frameHtml(scene: Scene, png: string, w: number, h: number) {
   const shotWidth = Math.round(w * (tablet ? 0.86 : 0.84));
   const top = Math.round(h * (tablet ? 0.18 : 0.215));
   const radius = tablet ? 28 : 26;
+  const gap = tablet ? 36 : 22;
+  // The screen starts at the same height on every slide unless a long caption needs more room.
   return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
     html, body { margin: 0; width: ${w}px; height: ${h}px; overflow: hidden; }
-    body { background: ${scene.bg}; font-family: -apple-system, 'SF Pro Display', system-ui, sans-serif; color: #fff; }
-    .cap { position: absolute; left: 0; right: 0; top: ${Math.round(h * 0.05)}px; padding: 0 ${tablet ? 96 : 28}px; text-align: center; }
+    body { background: ${scene.bg}; font-family: -apple-system, 'SF Pro Display', system-ui, sans-serif; color: ${scene.fg ?? '#fff'};
+      display: flex; flex-direction: column; align-items: center; }
+    .cap { box-sizing: border-box; width: 100%; min-height: ${top - gap}px; padding: ${Math.round(h * 0.05)}px ${tablet ? 72 : 24}px 0; text-align: center; }
     h1 { margin: 0; font-size: ${titleSize}px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.08; text-wrap: balance; }
     p { margin: ${tablet ? 18 : 10}px auto 0; max-width: ${tablet ? 880 : 340}px; font-size: ${subSize}px; line-height: 1.3; font-weight: 500; opacity: 0.9; text-wrap: balance; }
-    img { position: absolute; top: ${top}px; left: ${Math.round((w - shotWidth) / 2)}px; width: ${shotWidth}px;
+    img { flex-shrink: 0; margin-top: ${gap}px; width: ${shotWidth}px;
       border-radius: ${radius}px; box-shadow: 0 ${tablet ? 24 : 14}px ${tablet ? 60 : 36}px rgba(0,0,0,0.28);
       outline: ${tablet ? 10 : 7}px solid rgba(255,255,255,0.18); }
   </style></head><body>

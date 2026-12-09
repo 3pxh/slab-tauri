@@ -236,8 +236,8 @@ const inputClass = 'w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:o
 const VerdictMark: React.FC<{ verdict: Verdict | undefined }> = ({ verdict }) => {
   if (verdict === undefined) return null;
   const base = 'w-6 h-6 rounded-full bg-white border-2 border-gray-200 shadow flex items-center justify-center';
-  if (typeof verdict === 'object') return <div className={`${base} border-red-300`} title={verdict.error}><FiAlertTriangle size={13} className="text-red-500" /></div>;
-  return <div className={base}>{verdict ? <FiStar size={14} className="fill-yellow-400 text-yellow-500" /> : <FiX size={14} className="text-gray-500" />}</div>;
+  if (typeof verdict === 'object') return <div className={`${base} border-red-300`} title={verdict.error}><FiAlertTriangle size="0.8125rem" className="text-red-500" /></div>;
+  return <div className={base}>{verdict ? <FiStar size="0.875rem" className="fill-yellow-400 text-yellow-500" /> : <FiX size="0.875rem" className="text-gray-500" />}</div>;
 };
 
 const CardButton: React.FC<{ onClick: (e: React.MouseEvent) => void; className: string; title?: string; children: React.ReactNode }> = ({ onClick, className, title, children }) => (
@@ -265,7 +265,7 @@ const SlabSection: React.FC<{ title: string; count: number; accent: string; desc
 const ChecklistItem: React.FC<{ ok: boolean; children: React.ReactNode }> = ({ ok, children }) => (
   <li className="flex items-start gap-2.5">
     <span className={`mt-0.5 w-5 h-5 rounded-full flex-shrink-0 flex items-center justify-center ${ok ? 'bg-green-500 text-white' : 'border-2 border-gray-300'}`}>
-      {ok && <FiCheck size={12} strokeWidth={3} />}
+      {ok && <FiCheck size="0.75rem" strokeWidth={3} />}
     </span>
     <span className={ok ? 'text-gray-700' : 'text-gray-900 font-medium'}>{children}</span>
   </li>
@@ -273,7 +273,7 @@ const ChecklistItem: React.FC<{ ok: boolean; children: React.ReactNode }> = ({ o
 
 const Warning: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="flex gap-2.5 px-3 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
-    <FiAlertTriangle className="flex-shrink-0 mt-0.5" size={16} />
+    <FiAlertTriangle className="flex-shrink-0 mt-0.5" size="1rem" />
     <div>{children}</div>
   </div>
 );
@@ -691,31 +691,31 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
             title="Delete slab"
             aria-label="Delete slab"
           >
-            <FiTrash2 size={12} />
+            <FiTrash2 size="0.75rem" />
           </button>
         )}
       </div>
       {e.role === 'example' && <>
-        <CardButton onClick={anchored(() => setRole(e.id, 'guess'))} className={toGuess}><FiArrowDown size={12} /> Guess</CardButton>
+        <CardButton onClick={anchored(() => setRole(e.id, 'guess'))} className={toGuess}><FiArrowDown size="0.75rem" /> Guess</CardButton>
         <CardButton onClick={anchored(() => setRole(e.id, 'none'))} className={aside}>Set aside</CardButton>
       </>}
       {e.role === 'guess' && <>
-        <CardButton onClick={anchored(() => setRole(e.id, 'example'))} className={toExample}><FiArrowUp size={12} /> Example</CardButton>
+        <CardButton onClick={anchored(() => setRole(e.id, 'example'))} className={toExample}><FiArrowUp size="0.75rem" /> Example</CardButton>
         <CardButton onClick={anchored(() => setRole(e.id, 'none'))} className={aside}>Set aside</CardButton>
         {guessPos !== undefined && guessPos > 0 && (
           <div className="flex gap-1">
             <CardButton onClick={anchored(() => moveToRowStart(e.id, guessPos))} className={small} title="Move to the start of this guess (or of the previous guess)">
-              <FiChevronsLeft size={14} />
+              <FiChevronsLeft size="0.875rem" />
             </CardButton>
             <CardButton onClick={anchored(() => moveGuess(e.id, guessPos - 1))} className={small} title="Move one earlier">
-              <FiChevronLeft size={14} />
+              <FiChevronLeft size="0.875rem" />
             </CardButton>
           </div>
         )}
       </>}
       {e.role === 'none' && <>
-        <CardButton onClick={anchored(() => setRole(e.id, 'example'))} className={toExample}><FiArrowUp size={12} /> Example</CardButton>
-        <CardButton onClick={anchored(() => setRole(e.id, 'guess'))} className={toGuess}><FiArrowUp size={12} /> Guess</CardButton>
+        <CardButton onClick={anchored(() => setRole(e.id, 'example'))} className={toExample}><FiArrowUp size="0.75rem" /> Example</CardButton>
+        <CardButton onClick={anchored(() => setRole(e.id, 'guess'))} className={toGuess}><FiArrowUp size="0.75rem" /> Guess</CardButton>
       </>}
     </div>
   );
@@ -819,7 +819,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
             onClick={copyPrompt}
             className="mb-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800"
           >
-            {promptCopied ? <FiCheck size={15} /> : <FiCopy size={15} />}
+            {promptCopied ? <FiCheck size="0.9375rem" /> : <FiCopy size="0.9375rem" />}
             {promptCopied ? 'Prompt copied' : 'Copy AI prompt'}
           </button>
           {promptNeedsRule && !description.trim() && (
@@ -846,7 +846,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
                   onClick={copyFeedback}
                   className="mt-2.5 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-red-200 text-red-900 font-semibold hover:bg-red-100"
                 >
-                  {feedbackCopied ? <FiCheck size={14} /> : <FiCopy size={14} />}
+                  {feedbackCopied ? <FiCheck size="0.875rem" /> : <FiCopy size="0.875rem" />}
                   {feedbackCopied ? 'Copied. Paste it to your AI' : 'Copy a fix-it message for your AI'}
                 </button>
               </div>
@@ -984,7 +984,7 @@ const SlabPuzzleCreator: React.FC<SlabPuzzleCreatorProps> = ({ onHome, onViewPuz
                 <h3 className="text-lg font-semibold">{copyFallback.title}</h3>
                 <p className="text-sm text-gray-600">Copying didn't work here. Select the text and copy it yourself.</p>
               </div>
-              <button onClick={() => setCopyFallback(null)} className="p-1 text-gray-500 hover:text-gray-800" aria-label="Close"><FiX size={22} /></button>
+              <button onClick={() => setCopyFallback(null)} className="p-1 text-gray-500 hover:text-gray-800" aria-label="Close"><FiX size="1.375rem" /></button>
             </div>
             <textarea value={copyFallback.text} readOnly onFocus={e => e.currentTarget.select()} className="flex-1 m-4 min-h-[300px] p-3 border border-gray-300 rounded-xl font-mono text-sm resize-none" />
           </div>
