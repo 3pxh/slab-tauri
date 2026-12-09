@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "tsc": "tsc",
-    "check:puzzles": "tsx scripts/check-puzzles.ts"
+    "check:puzzles": "tsx scripts/check-puzzles.ts",
+    "screenshots:capture": "tsx scripts/capture-screenshots.ts",
+    "screenshots:upload": "tsx scripts/upload-screenshots.ts"
   },
   "dependencies": {
     "@jitl/quickjs-singlefile-browser-release-sync": "^0.32.0",

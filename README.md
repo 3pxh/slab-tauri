@@ -26,3 +26,14 @@ Everything runs on-device; the app needs no backend.
 - `npm run tauri ios build -- --export-method app-store-connect`
 - open the .xcarchive in xcode to distribute (upload to appstore connect)
 - Android `npm run tauri android build -- --aab true`
+## App Store screenshots
+
+```
+npm run screenshots:capture   # headless Chrome → screenshots/iphone, screenshots/ipad
+npm run screenshots:upload    # replace the listing's screenshots (add --dry-run to preview)
+```
+
+The upload uses an App Store Connect API key from `~/.appstoreconnect` (`hive.env` with
+`ASC_KEY_ID`/`ASC_ISSUER_ID`, and `private_keys/AuthKey_<id>.p8`). It edits the version that is
+still in Prepare for Submission, creating one from `package.json`'s version if needed, and never
+submits for review.
