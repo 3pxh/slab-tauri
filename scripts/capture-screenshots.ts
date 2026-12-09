@@ -1,15 +1,18 @@
 // Capture App Store screenshots of the app in headless Chrome.
 //
-//   npm run screenshots:capture            # all scenes, iPhone + iPad
-//   npm run screenshots:capture -- home    # only scenes whose name matches
+//   npm run screenshots:capture              # all scenes, iPhone + iPad
+//   npm run screenshots:capture -- home      # only scenes whose name matches
+//   npm run screenshots:capture -- --review  # also iPad landscape / 11" (not uploaded)
 //
-// Starts the Vite dev server if nothing is listening on :1420, seeds some
-// progress into localStorage so the screens look lived-in, and writes PNGs to
-// screenshots/<device>/NN-<scene>.png. The numeric prefix is the order they
-// appear in the App Store listing (see upload-screenshots.ts).
+// Starts the Vite dev server if nothing is listening on :1420 and seeds some
+// progress into localStorage so the screens look lived-in. Each scene is
+// captured as-is to screenshots/raw/<device>/, then placed in a store frame
+// with a caption above it and written to screenshots/<device>/NN-<scene>.png.
+// The numeric prefix is the order in the App Store listing
+// (see upload-screenshots.ts, which uploads only the framed images).
 
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -17,12 +20,19 @@ const ROOT = join(import.meta.dirname, '..');
 const OUT = join(ROOT, 'screenshots');
 const BASE = 'http://localhost:1420';
 const CHROME = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const PUZZLE_COUNT = JSON.parse(readFileSync(join(ROOT, 'src/data/officialPuzzles.json'), 'utf8')).length;
 
 // App Store display types and the CSS viewport x scale that produces them.
 export const DEVICES = {
   iphone: { width: 414, height: 896, scale: 3, mobile: true },   // 1242x2688, APP_IPHONE_65
   ipad: { width: 1032, height: 1376, scale: 2, mobile: true },   // 2064x2752, APP_IPAD_PRO_3GEN_129
 } as const;
+
+// Extra sizes for checking layouts by eye; upload-screenshots.ts ignores them.
+const REVIEW_DEVICES = {
+  'review-ipad-landscape': { width: 1376, height: 1032, scale: 1, mobile: true },
+  'review-ipad-11': { width: 820, height: 1180, scale: 1, mobile: true },
+};
 
 // How many puzzles (in play order) to mark solved before capturing.
 const SOLVED = 9;
@@ -31,15 +41,58 @@ const SOLVED = 9;
 const PLAYING = 10;
 const PLAYING_BORROW = [3, 7, 20, 26];
 const PLAYING_SHOW = 1;
+// The puzzle shown partway through a guess round.
+const GUESSING = 11;
 
-type Scene = { name: string; path: string; after?: string };
+// Fill a React-controlled field so React sees the change.
+const FILL = `const fill = (sel, v) => { const el = document.querySelector(sel); if (!el) return;
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, v);
+  el.dispatchEvent(new Event('input', { bubbles: true })); };`;
+
+type Scene = { name: string; path: string; after?: string; title: string; subtitle: string; bg: string };
+// In listing order: the hook first, then how it plays, then what else is in it.
 const SCENES: Scene[] = [
-  { name: 'home', path: '/' },
-  // Load a played-in slab into the editor so the board isn't blank.
-  { name: 'puzzle', path: `/puzzle/${PLAYING}`, after: `document.querySelectorAll('[title="Click to edit in SlabMaker"]')[${PLAYING_SHOW}]?.click()` },
-  { name: 'all-puzzles', path: '/archive' },
-  { name: 'make-a-puzzle', path: '/create' },
-  { name: 'tutorial', path: '/tutorial' },
+  {
+    name: 'puzzle', path: `/puzzle/${PLAYING}`,
+    // Load a played-in slab into the editor so the board isn't blank.
+    after: `document.querySelectorAll('[title="Click to edit in SlabMaker"]')[${PLAYING_SHOW}]?.click()`,
+    title: 'Crack the secret rule',
+    subtitle: 'Paint a slab and test it. Stars mark the slabs that follow the rule.',
+    bg: '#3B82F6',
+  },
+  {
+    name: 'guess', path: `/puzzle/${GUESSING}`,
+    title: 'Then prove it',
+    subtitle: 'Judge slabs you’ve never seen. Get them all right to win.',
+    bg: '#A855F7',
+  },
+  {
+    name: 'all-puzzles', path: '/archive',
+    title: `${PUZZLE_COUNT} handmade puzzles`,
+    subtitle: 'From gentle warm-ups to expert head-scratchers.',
+    bg: '#F97316',
+  },
+  {
+    name: 'make-a-puzzle', path: '/create',
+    after: `${FILL}
+      fill('input[placeholder^="e.g. Raindrop"]', 'Blue Twins');
+      fill('textarea[placeholder^="e.g. There must"]', 'There must be a blue piece with exactly 2 cells.');`,
+    title: 'Make your own',
+    subtitle: 'Invent a rule, share a link, and stump your friends.',
+    bg: '#22C55E',
+  },
+  {
+    name: 'tutorial', path: '/tutorial',
+    title: 'Learn by playing',
+    subtitle: 'A hands-on practice puzzle shows you the ropes.',
+    bg: '#14B8A6',
+  },
+  {
+    name: 'home', path: '/',
+    title: 'No account needed',
+    subtitle: 'No sign-up, no login. Your progress stays on your device.',
+    bg: '#1F2937',
+  },
 ];
 
 // ---------------------------------------------------------------- CDP plumbing
@@ -89,10 +142,39 @@ async function serverUp() {
   try { return (await fetch(BASE)).ok; } catch { return false; }
 }
 
+// ---------------------------------------------------------------- framing
+
+const escapeHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+/** A store frame: caption on a colored background, the app screen below it running off the bottom. */
+function frameHtml(scene: Scene, png: string, w: number, h: number) {
+  const tablet = w >= 700;
+  const titleSize = tablet ? 64 : 34;
+  const subSize = tablet ? 28 : 17;
+  const shotWidth = Math.round(w * (tablet ? 0.86 : 0.84));
+  const top = Math.round(h * (tablet ? 0.18 : 0.215));
+  const radius = tablet ? 28 : 26;
+  return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+    html, body { margin: 0; width: ${w}px; height: ${h}px; overflow: hidden; }
+    body { background: ${scene.bg}; font-family: -apple-system, 'SF Pro Display', system-ui, sans-serif; color: #fff; }
+    .cap { position: absolute; left: 0; right: 0; top: ${Math.round(h * 0.05)}px; padding: 0 ${tablet ? 96 : 28}px; text-align: center; }
+    h1 { margin: 0; font-size: ${titleSize}px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.08; text-wrap: balance; }
+    p { margin: ${tablet ? 18 : 10}px auto 0; max-width: ${tablet ? 880 : 340}px; font-size: ${subSize}px; line-height: 1.3; font-weight: 500; opacity: 0.9; text-wrap: balance; }
+    img { position: absolute; top: ${top}px; left: ${Math.round((w - shotWidth) / 2)}px; width: ${shotWidth}px;
+      border-radius: ${radius}px; box-shadow: 0 ${tablet ? 24 : 14}px ${tablet ? 60 : 36}px rgba(0,0,0,0.28);
+      outline: ${tablet ? 10 : 7}px solid rgba(255,255,255,0.18); }
+  </style></head><body>
+    <div class="cap"><h1>${escapeHtml(scene.title)}</h1><p>${escapeHtml(scene.subtitle)}</p></div>
+    <img src="data:image/png;base64,${png}">
+  </body></html>`;
+}
+
 // ---------------------------------------------------------------- main
 
 async function main() {
-  const filter = process.argv[2];
+  const args = process.argv.slice(2);
+  const filter = args.find(a => !a.startsWith('--'));
+  const devices = { ...DEVICES, ...(args.includes('--review') ? REVIEW_DEVICES : {}) };
   const scenes = SCENES.filter(s => !filter || s.name.includes(filter));
 
   let vite: ChildProcess | undefined;
@@ -132,11 +214,19 @@ async function main() {
       const borrowed = ${JSON.stringify(PLAYING_BORROW)}.map(n => OFFICIAL_PUZZLES[n - 1].shown_examples[0]);
       store[playing.id] = { puzzle_id: playing.id, trophies: 0, attempts: 1, last_played_at: now, updated_at: now,
         custom_data: { savedSlabs: [...playing.shown_examples, ...borrowed], remainingGuesses: 3 } };
+      const guessing = OFFICIAL_PUZZLES[${GUESSING} - 1];
+      store[guessing.id] = { puzzle_id: guessing.id, trophies: 0, attempts: 0, last_played_at: now, updated_at: now,
+        custom_data: { savedSlabs: guessing.shown_examples, remainingGuesses: 3,
+          isInIndividualGuessMode: true, slabsToGuess: guessing.hidden_examples.slice(0, 5),
+          currentGuessIndex: 3, guessCorrectCount: 3, guessIncorrectCount: 0, lastGuessResult: null } };
       localStorage.setItem('slab.progress.v1', JSON.stringify(store));
     })()`);
 
-    for (const [device, m] of Object.entries(DEVICES)) {
-      mkdirSync(join(OUT, device), { recursive: true });
+    const { frameTree } = await cdp.send('Page.getFrameTree');
+    for (const [device, m] of Object.entries(devices)) {
+      const framed = device in DEVICES;
+      mkdirSync(join(OUT, 'raw', device), { recursive: true });
+      if (framed) mkdirSync(join(OUT, device), { recursive: true });
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: m.width, height: m.height, deviceScaleFactor: m.scale, mobile: m.mobile,
       });
@@ -144,6 +234,8 @@ async function main() {
 
       for (const [i, scene] of SCENES.entries()) {
         if (!scenes.includes(scene)) continue;
+        const file = `${String(i + 1).padStart(2, '0')}-${scene.name}.png`;
+
         await cdp.send('Page.navigate', { url: BASE + scene.path });
         await waitFor(() => cdp.eval(`document.readyState === 'complete' && !!document.querySelector('#root')?.children.length`), scene.name);
         // The App Store badge only shows on the web build, never in the app.
@@ -153,10 +245,17 @@ async function main() {
         if (scene.after) await cdp.eval(scene.after);
         await cdp.eval(`document.fonts.ready.then(() => true)`);
         await sleep(1200); // let animations settle
+        const { data: raw } = await cdp.send('Page.captureScreenshot', { format: 'png' });
+        writeFileSync(join(OUT, 'raw', device, file), Buffer.from(raw, 'base64'));
+        if (!framed) { console.log(`${device}: ${join(OUT, 'raw', device, file)}`); continue; }
+
+        await cdp.send('Page.navigate', { url: 'about:blank' });
+        await waitFor(() => cdp.eval(`location.href === 'about:blank' && document.readyState === 'complete'`), 'blank page');
+        await cdp.send('Page.setDocumentContent', { frameId: frameTree.frame.id, html: frameHtml(scene, raw, m.width, m.height) });
+        await cdp.eval(`Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode())]).then(() => true)`);
         const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
-        const file = join(OUT, device, `${String(i + 1).padStart(2, '0')}-${scene.name}.png`);
-        writeFileSync(file, Buffer.from(data, 'base64'));
-        console.log(`${device}: ${file}`);
+        writeFileSync(join(OUT, device, file), Buffer.from(data, 'base64'));
+        console.log(`${device}: ${join(OUT, device, file)}`);
       }
     }
     cdp.close();

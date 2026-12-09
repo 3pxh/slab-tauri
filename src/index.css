@@ -61,7 +61,7 @@ html, body {
 /* Tutorial */
 @layer components {
   .tutorial-body {
-    @apply text-base text-gray-700 leading-relaxed;
+    @apply text-base md:text-lg text-gray-700 leading-relaxed;
   }
 }
 @keyframes tutorial-step-in {

@@ -504,7 +504,7 @@ const Tutorial: React.FC<TutorialProps> = ({ onFirstPuzzle, onHome }) => {
   };
 
   return (
-    <div className="w-full max-w-md mx-auto min-h-full flex flex-col">
+    <div className="w-full max-w-md md:max-w-2xl mx-auto min-h-full flex flex-col">
       <div className="flex items-center justify-between px-4 pt-4">
         <button onClick={onHome} className="p-2 -ml-2 rounded-lg text-gray-600 hover:bg-gray-100" aria-label="Leave tutorial">
           <FiX size={22} />

@@ -121,7 +121,7 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
   const guessAttemptNumber = levelAttempts + 1;
 
   return (
-    <div className="p-4 w-full max-w-md mx-auto" data-sound="guesser">
+    <div className="p-4 w-full max-w-md md:max-w-xl mx-auto" data-sound="guesser">
       {/* Which guess this is, and a dot per slab: green right, red wrong */}
       <div className="flex flex-col items-center gap-2 mb-5">
         <div className="text-xs font-semibold uppercase tracking-wider text-gray-500">
@@ -145,7 +145,7 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
       <div className="flex justify-center mb-2">
         {currentIndex >= totalSlabs ? (
           /* Final results panel */
-          <div className={`w-48 h-48 flex items-center justify-center rounded-xl shadow-lg ${
+          <div className={`w-48 h-48 md:w-72 md:h-72 flex items-center justify-center rounded-xl shadow-lg ${
             correctCount === totalSlabs 
               ? 'bg-yellow-500' 
               : 'bg-gray-500'
@@ -161,7 +161,7 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
           </div>
         ) : (
           /* The slab never moves; a ring around it shows right (green) or wrong (red). */
-          <div className="w-48 h-48 relative">
+          <div className="w-48 h-48 md:w-72 md:h-72 relative">
             <Slab 
               slab={currentSlab} 
               size="medium" 

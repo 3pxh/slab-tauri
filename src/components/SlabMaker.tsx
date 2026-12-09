@@ -745,7 +745,7 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
 
 
   return (
-    <div className="p-4 w-full max-w-md mx-auto" data-sound="editor">
+    <div className="p-4 w-full max-w-md md:max-w-xl mx-auto" data-sound="editor">
       <div className="relative">
         <div className="grid grid-cols-6 w-full" style={{ gridAutoRows: '1fr' }}>
           {slab.cells.map((row, rowIndex) => (

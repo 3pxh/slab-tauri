@@ -49,7 +49,7 @@ const LevelSelect: React.FC = () => {
   }, [navigationType, nextIndex]);
 
   return (
-    <div className="w-full max-w-md mx-auto p-4 pb-10">
+    <div className="w-full max-w-md md:max-w-4xl mx-auto p-4 pb-10 md:px-8">
       <AppHeader onBack={goHome} showBackButton={true} />
 
       <div className="mb-4">
@@ -83,7 +83,7 @@ const LevelSelect: React.FC = () => {
                   {sectionSolved}/{section.items.length}
                 </span>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2 md:space-y-0 md:grid md:grid-cols-2 md:gap-3">
                 {section.items.map(({ puzzle, index }) => {
                   const progress = progressById.get(puzzle.id);
                   const trophies = progress?.trophies ?? 0;
@@ -143,7 +143,7 @@ const LevelSelect: React.FC = () => {
 
                         <div className="flex items-center gap-1.5 flex-shrink-0">
                           {THUMBNAILS[index].map((slab, i) => (
-                            <div key={i} className="w-8 h-8">
+                            <div key={i} className="w-8 h-8 md:w-11 md:h-11">
                               <Slab
                                 slab={slab}
                                 size="small"

@@ -315,8 +315,9 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
     if (slabElements.length === 0) return 0;
 
     // Calculate which row the drop position is in
-    const slabSize = 80; // 80px width/height as defined in the component
-    const gap = 8; // 8px gap as defined by gap-2 class
+    // Tiles grow on wider screens, so measure them rather than assume a size.
+    const slabSize = (slabElements[0] as HTMLElement).getBoundingClientRect().width;
+    const gap = parseFloat(getComputedStyle(container).columnGap) || 8;
     const totalSlabWidth = slabSize + gap;
     
     // Find the row index
@@ -563,6 +564,9 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
         </div>
       </div>
       
+      {/* Stacked on phones and portrait tablets; side by side on wide screens. */}
+      <div className="xl:flex xl:items-start xl:gap-4">
+      <div className="xl:w-1/2 xl:flex-shrink-0 xl:sticky xl:top-0">
       {/* Show IndividualSlabGuesser when in individual guess mode, otherwise show SlabMaker */}
       {isInIndividualGuessMode ? (
         <IndividualSlabGuesser
@@ -598,6 +602,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
           onEvaluate={evaluateSlab}
         />
       )}
+      </div>
 
       {/* Floating Scroll Buttons */}
       <ScrollButton
@@ -617,13 +622,14 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
         ariaLabel="Scroll to slab list"
       />
 
+      <div className="xl:flex-1 xl:min-w-0 xl:pt-4">
       {/* All Slabs */}
       {allSlabs.length > 0 && (
         <div ref={slabListRef}>
           <div className="bg-gray-200 p-2 rounded-lg">
             <div className="flex">
               <div 
-                className="flex flex-wrap gap-2 justify-center flex-1"
+                className="flex flex-wrap gap-2 md:gap-3 justify-center flex-1"
                 style={{ alignContent: 'flex-start' }}
                 data-slab-container
                 onDragOver={(e) => {
@@ -643,12 +649,10 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
                 return (
                   <div 
                     key={index} 
-                    className="flex flex-col relative"
+                    className="flex flex-col relative w-20 h-20 md:w-28 md:h-28"
                     data-slab-index={index}
                     {...bindGestures(index, slab)}
                     style={{
-                      width: '80px',
-                      height: '80px',
                       opacity: isDraggingThis ? 0.5 : 1,
                       transform: isDraggingThis ? 'scale(0.95)' : 'scale(1)',
                       transition: 'all 0.2s ease',
@@ -713,7 +717,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
               {/* Right gutter with shuffle and sort buttons */}
               <div className="flex flex-col gap-2 ml-2">
                 <button
-                  className="px-2 py-2 rounded text-sm bg-gray-100 hover:bg-gray-200 flex items-center justify-center w-8 h-8"
+                  className="px-2 py-2 rounded text-sm bg-gray-100 hover:bg-gray-200 flex items-center justify-center w-8 h-8 md:w-10 md:h-10"
                   onClick={() => {
                     if (puzzle) analytics.slabsShuffled(puzzle);
                     handleShuffle();
@@ -723,7 +727,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
                   <PiShuffleBold size={14} />
                 </button>
                 <button
-                  className="px-2 py-2 rounded text-sm bg-gray-100 hover:bg-gray-200 flex items-center justify-center w-8 h-8"
+                  className="px-2 py-2 rounded text-sm bg-gray-100 hover:bg-gray-200 flex items-center justify-center w-8 h-8 md:w-10 md:h-10"
                   onClick={() => {
                     if (puzzle) analytics.slabsSorted(puzzle);
                     handleSort();
@@ -755,7 +759,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
           
           {showArchivedSlabs && (
             <div className="mt-2 bg-gray-200 p-2 rounded-lg">
-              <div className="flex flex-wrap gap-2 justify-center pr-4">
+              <div className="flex flex-wrap gap-2 md:gap-3 justify-center pr-4">
                 {archivedSlabs.map((slab, index) => {
                   const key = getSlabKey(slab);
                   const evaluationResult = evaluationResults.get(key);
@@ -763,11 +767,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
                   return (
                     <div 
                       key={index} 
-                      className="flex flex-col relative"
-                      style={{
-                        width: '80px',
-                        height: '80px',
-                      }}
+                      className="flex flex-col relative w-20 h-20 md:w-28 md:h-28"
                       {...bindArchivedGestures(index, slab)}
                     >
                       <div 
@@ -842,6 +842,8 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
           )}
         </div>
       )}
+      </div>
+      </div>
 
       {/* Victory Overlay */}
       <VictoryOverlay

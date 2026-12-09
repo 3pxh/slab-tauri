@@ -17,7 +17,7 @@ const Delete: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-md mx-auto p-4">
+    <div className="w-full max-w-md md:max-w-2xl mx-auto p-4 md:p-8">
       <AppHeader onBack={goHome} showBackButton={true} titleSize="large" />
 
       <div className="prose prose-sm max-w-none">

@@ -6,7 +6,7 @@ const Support: React.FC = () => {
   const { goHome } = useNavigation();
 
   return (
-    <div className="w-full max-w-md mx-auto p-4">
+    <div className="w-full max-w-md md:max-w-2xl mx-auto p-4 md:p-8">
       {/* App Header */}
       <AppHeader onBack={goHome} showBackButton={true} titleSize="large" />
 

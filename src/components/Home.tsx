@@ -97,7 +97,7 @@ const Home: React.FC<HomeProps> = () => {
   ];
 
   return (
-    <div className="w-full max-w-md mx-auto p-4 pb-8">
+    <div className="w-full max-w-md md:max-w-2xl mx-auto p-4 pb-8 md:p-8 md:min-h-full md:flex md:flex-col md:justify-center">
       <AppHeader titleSize="large" />
 
       {/* Next puzzle */}
@@ -108,18 +108,18 @@ const Home: React.FC<HomeProps> = () => {
           goToPuzzleNumber(nextNumber);
         }}
         disabled={!nextPuzzle}
-        className="w-full bg-blue-500 hover:bg-blue-600 text-white rounded-2xl p-5 shadow-lg transition-colors text-left"
+        className="w-full bg-blue-500 hover:bg-blue-600 text-white rounded-2xl p-5 md:p-8 shadow-lg transition-colors text-left"
       >
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
-            <FiPlay size={28} className="ml-1" />
+          <div className="w-14 h-14 md:w-20 md:h-20 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
+            <FiPlay className="ml-1 w-7 h-7 md:w-10 md:h-10" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-medium text-blue-100">
+            <div className="text-sm md:text-base font-medium text-blue-100">
               {allSolved ? 'All solved — play again' : resetInDays !== null ? 'Failed' : 'Next puzzle'}
               {nextNumber !== null && ` · #${nextNumber}`}
             </div>
-            <div className="text-2xl font-bold truncate">{nextPuzzle?.name ?? ' '}</div>
+            <div className="text-2xl md:text-4xl font-bold truncate">{nextPuzzle?.name ?? ' '}</div>
             {resetInDays !== null && (
               <div className="mt-0.5 text-sm text-blue-100">
                 Resets in {resetInDays} day{resetInDays !== 1 ? 's' : ''} so you can try again
@@ -132,8 +132,8 @@ const Home: React.FC<HomeProps> = () => {
             )}
           </div>
         </div>
-        <div className="mt-4">
-          <div className="flex justify-between text-xs text-blue-100 mb-1">
+        <div className="mt-4 md:mt-6">
+          <div className="flex justify-between text-xs md:text-sm text-blue-100 mb-1">
             <span>Progress</span>
             <span>
               {solvedCount} of {OFFICIAL_PUZZLES.length} solved
@@ -147,17 +147,17 @@ const Home: React.FC<HomeProps> = () => {
       </button>
 
       {/* Other destinations */}
-      <div className="grid grid-cols-2 gap-3 mt-3">
+      <div className="grid grid-cols-2 gap-3 mt-3 md:gap-4 md:mt-4">
         {tiles.map(tile => (
           <button
             key={tile.label}
             onClick={tile.onClick}
-            className={`${tile.color} text-white rounded-2xl p-4 shadow-md transition-colors text-left flex flex-col gap-3`}
+            className={`${tile.color} text-white rounded-2xl p-4 md:p-6 shadow-md transition-colors text-left flex flex-col gap-3 md:gap-6`}
           >
             {tile.icon}
             <div>
-              <div className="font-semibold leading-tight">{tile.label}</div>
-              <div className="text-sm opacity-90">{tile.sub}</div>
+              <div className="font-semibold leading-tight md:text-xl">{tile.label}</div>
+              <div className="text-sm md:text-base opacity-90">{tile.sub}</div>
             </div>
           </button>
         ))}
@@ -165,7 +165,7 @@ const Home: React.FC<HomeProps> = () => {
 
       <button
         onClick={goToAbout}
-        className="w-full mt-3 bg-yellow-100 hover:bg-yellow-200 text-yellow-900 rounded-2xl px-4 py-3 transition-colors font-medium"
+        className="w-full mt-3 md:mt-4 bg-yellow-100 hover:bg-yellow-200 text-yellow-900 rounded-2xl px-4 py-3 md:py-4 md:text-lg transition-colors font-medium"
       >
         Why did you make Slab?
       </button>

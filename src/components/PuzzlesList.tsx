@@ -35,7 +35,7 @@ const PuzzlesList: React.FC<PuzzlesListProps> = ({ onHome }) => {
   };
 
   return (
-    <div className="w-full max-w-md mx-auto p-4 pb-10">
+    <div className="w-full max-w-md md:max-w-2xl mx-auto p-4 pb-10">
       <AppHeader onBack={onHome} showBackButton={true} />
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="text-xl font-bold text-gray-800">My puzzles</h2>

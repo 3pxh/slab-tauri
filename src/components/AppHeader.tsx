@@ -14,8 +14,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   showBackButton = false, 
   titleSize = 'medium' 
 }) => {
-  const titleClass = titleSize === 'large' ? 'text-4xl' : 'text-3xl';
-  const iconSize = titleSize === 'large' ? 'w-16 h-16' : 'w-12 h-12';
+  const titleClass = titleSize === 'large' ? 'text-4xl md:text-5xl' : 'text-3xl';
+  const iconSize = titleSize === 'large' ? 'w-16 h-16 md:w-20 md:h-20' : 'w-12 h-12';
   const iconMargin = titleSize === 'large' ? 'mr-4' : 'mr-3';
 
   return (
@@ -37,7 +37,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         />
         <div>
           <h1 className={`${titleClass} font-bold text-gray-800`}>Slab 17</h1>
-          <p className="text-sm text-gray-600 italic">a philosophical puzzle game</p>
+          <p className={`text-sm text-gray-600 italic ${titleSize === 'large' ? 'md:text-base' : ''}`}>a philosophical puzzle game</p>
         </div>
       </div>
       <SoundToggle className="ml-auto self-start" />
