@@ -1,6 +1,6 @@
 import './index.css';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createBrowserRouter, useLoaderData, useLocation, useNavigationType, useSearchParams, Outlet } from 'react-router';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createBrowserRouter, useNavigate, useLoaderData, useLocation, useNavigationType, useSearchParams, Outlet } from 'react-router';
 import Home from './components/Home';
 import LevelSelect from './components/LevelSelect';
 import SlabPuzzle from './components/SlabPuzzle';
@@ -18,6 +18,11 @@ import { createSlab } from './components/Slab';
 import { Puzzle } from './lib/puzzles';
 import { readPuzzleLink } from './lib/puzzleLink';
 import { useNavigation } from './utils/navigation';
+import { LEVEL_REVIEW } from './lib/reviewFlag';
+
+// Level review (review builds only). Loading the module also starts its file autosave.
+const LevelReview = LEVEL_REVIEW ? lazy(() => import('./components/LevelReview')) : null;
+if (LEVEL_REVIEW) void import('./lib/levelReview');
 
 // Loader functions for routes that need data
 const loadPuzzle = async ({ params }: { params: any }) => {
@@ -146,7 +151,10 @@ const CreateRoute = () => {
   // /create?edit=<id> opens a puzzle saved under My puzzles.
   const [params] = useSearchParams();
   const editId = params.get('edit');
-  return <SlabPuzzleCreator key={editId ?? 'new'} puzzle={puzzle} editId={editId} onHome={goHome} onViewPuzzles={goToPuzzlesList} />;
+  const navigate = useNavigate();
+  // Levels under review go back to the review list.
+  const toReview = editId?.startsWith('review-') ? () => navigate('/review') : null;
+  return <SlabPuzzleCreator key={editId ?? 'new'} puzzle={puzzle} editId={editId} onHome={toReview ?? goHome} onViewPuzzles={toReview ?? goToPuzzlesList} />;
 };
 
 const TutorialRoute = () => {
@@ -279,6 +287,10 @@ const router = createBrowserRouter([
         element: <Privacy />,
         errorElement: <ErrorBoundary error={new Error('Failed to load privacy page')} />
       },
+      ...(LevelReview ? [{
+        path: '/review',
+        element: <Suspense fallback={null}><LevelReview /></Suspense>,
+      }] : []),
       {
         path: '/delete',
         element: <Delete />,

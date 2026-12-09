@@ -121,10 +121,10 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
   const guessAttemptNumber = levelAttempts + 1;
 
   return (
-    <div className="p-4 w-full max-w-md md:max-w-xl mx-auto" data-sound="guesser">
+    <div className="p-4 w-full max-w-md md:max-w-2xl mx-auto" data-sound="guesser">
       {/* Which guess this is, and a dot per slab: green right, red wrong */}
       <div className="flex flex-col items-center gap-2 mb-5">
-        <div className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+        <div className="text-xs md:text-base font-semibold uppercase tracking-wider text-gray-500">
           Guess {guessAttemptNumber} of {MAX_GUESSES}
         </div>
         <div className="flex items-center gap-2" role="img" aria-label={scoreLabel} title={scoreLabel}>
@@ -136,7 +136,7 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
               : done ? 'bg-gray-400'
               : i === currentIndex ? 'bg-white ring-2 ring-blue-500'
               : 'bg-gray-200';
-            return <span key={i} className={`w-2.5 h-2.5 rounded-full transition-colors ${color}`} />;
+            return <span key={i} className={`w-2.5 h-2.5 md:w-3.5 md:h-3.5 rounded-full transition-colors ${color}`} />;
           })}
         </div>
       </div>
@@ -145,23 +145,23 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
       <div className="flex justify-center mb-2">
         {currentIndex >= totalSlabs ? (
           /* Final results panel */
-          <div className={`w-48 h-48 md:w-72 md:h-72 flex items-center justify-center rounded-xl shadow-lg ${
+          <div className={`w-48 h-48 md:w-96 md:h-96 flex items-center justify-center rounded-xl shadow-lg ${
             correctCount === totalSlabs 
               ? 'bg-yellow-500' 
               : 'bg-gray-500'
           }`}>
             <div className="text-center text-white">
-              <div className="text-5xl font-bold tabular-nums tracking-tight">
+              <div className="text-5xl md:text-7xl font-bold tabular-nums tracking-tight">
                 {correctCount}<span className="text-white/70">/{totalSlabs}</span>
               </div>
-              <div className="mt-1 text-sm font-semibold uppercase tracking-wider text-white/90">
+              <div className="mt-1 text-sm md:text-lg font-semibold uppercase tracking-wider text-white/90">
                 {correctCount === totalSlabs ? 'All right!' : 'Right'}
               </div>
             </div>
           </div>
         ) : (
           /* The slab never moves; a ring around it shows right (green) or wrong (red). */
-          <div className="w-48 h-48 md:w-72 md:h-72 relative">
+          <div className="w-48 h-48 md:w-96 md:h-96 relative">
             <Slab 
               slab={currentSlab} 
               size="medium" 
@@ -197,25 +197,25 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
             <>
               <div
                 key={currentIndex}
-                className={`px-5 py-1.5 rounded-full text-white text-lg font-bold leading-tight shadow-sm ${
+                className={`px-5 py-1.5 rounded-full text-white text-lg md:text-2xl md:px-7 md:py-2 font-bold leading-tight shadow-sm ${
                   guessResult ? 'bg-green-500 verdict-right' : 'bg-red-500 verdict-wrong'
                 }`}
               >
                 {guessResult ? 'Right!' : 'Wrong'}
               </div>
-              <div className="mt-2 text-base text-gray-700 flex items-center gap-1.5">
+              <div className="mt-2 text-base md:text-xl text-gray-700 flex items-center gap-1.5">
                 {slabIsStar ? (
-                  <>This slab gets a <FiStar size="1.0625rem" className="fill-yellow-400 text-yellow-500" aria-label="star" /></>
+                  <>This slab gets a <FiStar size="1.0625rem" className="md:w-5 md:h-5 fill-yellow-400 text-yellow-500" aria-label="star" /></>
                 ) : (
                   <>This slab gets no star</>
                 )}
               </div>
             </>
           ) : (
-            <p className="text-lg font-semibold text-gray-800 flex items-center gap-1.5">
+            <p className="text-lg md:text-3xl font-semibold md:font-bold text-gray-800 flex items-center gap-1.5">
               Does this slab get a
               <span className="inline-flex items-center">
-                <FiStar size="1.1875rem" className="fill-yellow-400 text-yellow-500" aria-label="star" />?
+                <FiStar size="1.1875rem" className="md:w-8 md:h-8 fill-yellow-400 text-yellow-500" aria-label="star" />?
               </span>
             </p>
           )}
@@ -227,7 +227,7 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
         /* Final results state - only show next button */
         <div className="flex justify-center items-center mt-6 mb-6">
           <button
-            className="w-12 h-12 rounded-full flex items-center justify-center transition-all bg-blue-500 text-white hover:bg-blue-600 hover:scale-105"
+            className="w-12 h-12 md:w-16 md:h-16 md:[&_svg]:w-7 md:[&_svg]:h-7 rounded-full flex items-center justify-center transition-all bg-blue-500 text-white hover:bg-blue-600 hover:scale-105"
             onClick={handleSubmit}
             title="Continue"
           >
@@ -242,7 +242,7 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
             <>
               {/* Not star button */}
               <button
-                className={`w-16 h-16 rounded-full flex items-center justify-center transition-all ${
+                className={`w-16 h-16 md:w-24 md:h-24 md:[&_svg]:w-9 md:[&_svg]:h-9 rounded-full flex items-center justify-center transition-all ${
                   selectedGuess === 'not-star' 
                     ? 'bg-gray-300 border-4 border-gray-400 shadow-xl scale-110' 
                     : selectedGuess === 'star'
@@ -260,7 +260,7 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
 
               {/* Star button */}
               <button
-                className={`w-16 h-16 rounded-full flex items-center justify-center transition-all ${
+                className={`w-16 h-16 md:w-24 md:h-24 md:[&_svg]:w-9 md:[&_svg]:h-9 rounded-full flex items-center justify-center transition-all ${
                   selectedGuess === 'star' 
                     ? 'bg-yellow-300 border-4 border-yellow-400 shadow-xl scale-110' 
                     : selectedGuess === 'not-star'
@@ -279,7 +279,7 @@ const IndividualSlabGuesser: React.FC<IndividualSlabGuesserProps> = ({
           ) : (
             /* The verdict is shown above; this just moves on. */
             <button
-              className="w-16 h-16 rounded-full flex items-center justify-center transition-all bg-blue-500 text-white hover:bg-blue-600 hover:scale-105"
+              className="w-16 h-16 md:w-24 md:h-24 md:[&_svg]:w-9 md:[&_svg]:h-9 rounded-full flex items-center justify-center transition-all bg-blue-500 text-white hover:bg-blue-600 hover:scale-105"
               onClick={handleSubmit}
               title="Proceed to next slab"
               autoFocus

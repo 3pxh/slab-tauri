@@ -496,7 +496,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
   return (
     <div className="w-full" ref={containerRef}>
       {/* Puzzle Information */}
-      <div className="p-3 bg-gray-100 rounded-lg flex justify-between items-center">
+      <div className="p-3 md:px-5 md:py-4 bg-gray-100 rounded-lg md:rounded-xl flex justify-between items-center md:[&_svg]:w-7 md:[&_svg]:h-7">
         <div className="flex items-center gap-3">
           <button
             className="px-2 py-1 rounded text-sm hover:bg-gray-200"
@@ -507,7 +507,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
             <FiArrowLeft size="1.25rem" />
           </button>
           <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold flex items-center gap-2">
+            <h2 className="text-lg md:text-3xl font-semibold md:font-bold flex items-center gap-2">
               {puzzle.name}
             </h2>
             {/* Difficulty indicator */}
@@ -530,8 +530,8 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
             </div>
           )}
         </div>
-        <div className="flex items-center gap-3">
-          <div className="text-sm text-gray-600">
+        <div className="flex items-center gap-3 md:gap-5">
+          <div className="text-sm md:text-lg text-gray-600">
             {puzzleNumber !== null ? `Puzzle #${puzzleNumber}` : 'Community puzzle'}
           </div>
           <ShareButton
@@ -717,7 +717,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
               {/* Right gutter with shuffle and sort buttons */}
               <div className="flex flex-col gap-2 ml-2">
                 <button
-                  className="px-2 py-2 rounded text-sm bg-gray-100 hover:bg-gray-200 flex items-center justify-center w-8 h-8 md:w-10 md:h-10"
+                  className="px-2 py-2 rounded text-sm bg-gray-100 hover:bg-gray-200 flex items-center justify-center w-8 h-8 md:w-12 md:h-12 md:rounded-lg md:[&_svg]:w-5 md:[&_svg]:h-5"
                   onClick={() => {
                     if (puzzle) analytics.slabsShuffled(puzzle);
                     handleShuffle();
@@ -727,7 +727,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
                   <PiShuffleBold size="0.875rem" />
                 </button>
                 <button
-                  className="px-2 py-2 rounded text-sm bg-gray-100 hover:bg-gray-200 flex items-center justify-center w-8 h-8 md:w-10 md:h-10"
+                  className="px-2 py-2 rounded text-sm bg-gray-100 hover:bg-gray-200 flex items-center justify-center w-8 h-8 md:w-12 md:h-12 md:rounded-lg md:[&_svg]:w-5 md:[&_svg]:h-5"
                   onClick={() => {
                     if (puzzle) analytics.slabsSorted(puzzle);
                     handleSort();
@@ -746,7 +746,7 @@ const SlabPuzzle: React.FC<SlabPuzzleProps> = ({ onHome, puzzle }) => {
       {archivedSlabs.length > 0 && (
         <div className="mt-4">
           <button
-            className="flex items-center gap-2 px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium transition-colors w-full"
+            className="flex items-center gap-2 px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm md:text-base font-medium transition-colors w-full"
             onClick={handleToggleArchivedSlabs}
             aria-label={showArchivedSlabs ? "Hide archived slabs" : "Show archived slabs"}
           >

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { FiEdit2, FiPlay, FiTrash2 } from 'react-icons/fi';
 import AppHeader from './AppHeader';
 import { useNavigate } from 'react-router';
-import { getMyPuzzles, removeMyPuzzle, puzzleStatus, MyPuzzle } from '../lib/myPuzzles';
+import { getMyPuzzles, removeMyPuzzle, puzzleStatus, MyPuzzle, isReviewId } from '../lib/myPuzzles';
 import { sharePuzzleLink } from '../utils';
 import { ShareButton } from './ShareButton';
 import DifficultyIndicator from './DifficultyIndicator';
@@ -20,7 +20,8 @@ const STATUS = {
 // Puzzles made on this device: drafts, and the links made from them.
 const PuzzlesList: React.FC<PuzzlesListProps> = ({ onHome }) => {
   const navigate = useNavigate();
-  const [puzzles, setPuzzles] = useState<MyPuzzle[]>(() => getMyPuzzles());
+  const ownPuzzles = () => getMyPuzzles().filter(p => !isReviewId(p.id));
+  const [puzzles, setPuzzles] = useState<MyPuzzle[]>(ownPuzzles);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
   const play = (url: string) => {
@@ -30,7 +31,7 @@ const PuzzlesList: React.FC<PuzzlesListProps> = ({ onHome }) => {
 
   const handleRemove = (id: string) => {
     removeMyPuzzle(id);
-    setPuzzles(getMyPuzzles());
+    setPuzzles(ownPuzzles());
     setConfirmRemoveId(null);
   };
 

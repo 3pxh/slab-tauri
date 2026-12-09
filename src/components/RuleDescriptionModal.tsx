@@ -29,10 +29,10 @@ const RuleDescriptionModal: React.FC<RuleDescriptionModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg max-w-md w-full max-h-[80vh] overflow-hidden">
+      <div className="bg-white rounded-lg md:rounded-2xl max-w-md md:max-w-xl w-full max-h-[80vh] overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b">
-          <h2 className="text-lg font-semibold text-gray-900">
+        <div className="flex items-center justify-between p-4 md:px-6 md:py-5 border-b">
+          <h2 className="text-lg md:text-2xl font-semibold text-gray-900">
             {puzzleName}
           </h2>
           <button
@@ -45,7 +45,7 @@ const RuleDescriptionModal: React.FC<RuleDescriptionModalProps> = ({
         </div>
         
         {/* Content */}
-        <div className="p-4 overflow-y-auto max-h-[60vh]">
+        <div className="p-4 md:p-6 md:text-lg overflow-y-auto max-h-[60vh]">
           {!isRevealed ? (
             <div className="text-center">
               <div className="mb-4">
@@ -53,7 +53,7 @@ const RuleDescriptionModal: React.FC<RuleDescriptionModalProps> = ({
                   Would you like to see the secret rule?
                 </p>
                 {remainingGuesses > 0 && (
-                  <p className="text-gray-500 text-sm">
+                  <p className="text-gray-500 text-sm md:text-base">
                     You still have {remainingGuesses} guess{remainingGuesses !== 1 ? 'es' : ''} left. 
                     You can check if it's really your rule or if you got lucky by guessing more before revealing the rule.
                   </p>

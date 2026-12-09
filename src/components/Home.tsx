@@ -9,6 +9,7 @@ import DifficultyIndicator from './DifficultyIndicator';
 import { useNavigation } from '../utils/navigation';
 import { DebugLogDisplay } from './DebugLog';
 import WelcomeScreen from './WelcomeScreen';
+import { LEVEL_REVIEW } from '../lib/reviewFlag';
 import AppStore from './AppStore';
 
 const WELCOME_SCREEN_SEEN_KEY = 'slab_welcome_screen_seen';
@@ -133,14 +134,14 @@ const Home: React.FC<HomeProps> = () => {
           </div>
         </div>
         <div className="mt-4 md:mt-6">
-          <div className="flex justify-between text-xs md:text-sm text-blue-100 mb-1">
+          <div className="flex justify-between text-xs md:text-base text-blue-100 mb-1 md:mb-2">
             <span>Progress</span>
             <span>
               {solvedCount} of {OFFICIAL_PUZZLES.length} solved
               {failedCount > 0 && ` · ${failedCount} failed`}
             </span>
           </div>
-          <div className="h-1.5 rounded-full bg-white/25 overflow-hidden">
+          <div className="h-1.5 md:h-2.5 rounded-full bg-white/25 overflow-hidden">
             <div className="h-full bg-white rounded-full" style={{ width: `${(solvedCount / OFFICIAL_PUZZLES.length) * 100}%` }} />
           </div>
         </div>
@@ -156,12 +157,21 @@ const Home: React.FC<HomeProps> = () => {
           >
             {tile.icon}
             <div>
-              <div className="font-semibold leading-tight md:text-xl">{tile.label}</div>
-              <div className="text-sm md:text-base opacity-90">{tile.sub}</div>
+              <div className="font-semibold leading-tight md:text-2xl">{tile.label}</div>
+              <div className="text-sm md:text-lg opacity-90">{tile.sub}</div>
             </div>
           </button>
         ))}
       </div>
+
+      {LEVEL_REVIEW && (
+        <Link
+          to="/review"
+          className="block w-full mt-3 md:mt-4 bg-gray-800 hover:bg-gray-900 text-white rounded-2xl px-4 py-3 md:py-4 md:text-lg transition-colors font-medium text-center"
+        >
+          Level review (new levels)
+        </Link>
+      )}
 
       <button
         onClick={goToAbout}
@@ -183,7 +193,7 @@ const Home: React.FC<HomeProps> = () => {
         </div>
       )}
 
-      <div className="mt-6 text-center text-sm text-gray-500 space-y-2">
+      <div className="mt-6 md:mt-10 text-center text-sm md:text-base text-gray-500 space-y-2">
         <div>
           Made with ❤️ by{' '}
           <a

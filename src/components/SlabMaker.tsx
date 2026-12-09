@@ -852,15 +852,15 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
       
       {/* Color Swatches with Undo/Reset */}
       <div className="mt-2 mb-2">
-        <div className="flex justify-center gap-1 w-full">
+        <div className="flex justify-center gap-1 md:gap-1.5 w-full">
           {/* Undo button */}
           <button
-            className={`px-2 py-2 rounded text-sm bg-gray-100 h-12 flex items-center justify-center ${history.length === 0 ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-200'}`}
+            className={`px-2 md:px-3 py-2 rounded text-sm bg-gray-100 h-12 md:h-16 flex items-center justify-center ${history.length === 0 ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-200'}`}
             onClick={handleUndo}
             disabled={history.length === 0}
             title={history.length === 0 ? 'Nothing to undo' : 'Undo last action'}
           >
-            <FiRotateCcw size="1rem" />
+            <FiRotateCcw size="1rem" className="md:w-6 md:h-6" />
           </button>
           
           {/* Color swatches - filter out duplicates, keeping first occurrence */}
@@ -878,12 +878,12 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
             return uniqueColorsWithIndex.map(({ color, originalIndex }) => (
               <button
                 key={originalIndex}
-                className="flex-1 rounded cursor-pointer transition-all hover:scale-110 relative"
+                className="flex-1 rounded md:rounded-md cursor-pointer transition-all hover:scale-110 relative md:!max-w-[4rem] md:!max-h-[4rem]"
                 style={{ 
                   backgroundColor: color,
                   aspectRatio: '1',
-                  maxWidth: '48px',
-                  maxHeight: '48px'
+                  maxWidth: '3rem',
+                  maxHeight: '3rem'
                 }}
                 onClick={() => { if (activeColor !== originalIndex && selectedCell === null) sound.swatch(originalIndex); handleColorSwatchClick(originalIndex); }}
                 title={
@@ -914,23 +914,23 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
           
           {/* Reset button */}
           <button
-            className="px-2 py-2 rounded text-sm bg-gray-100 hover:bg-gray-200 h-12 flex items-center justify-center"
+            className="px-2 md:px-3 py-2 rounded text-sm bg-gray-100 hover:bg-gray-200 h-12 md:h-16 flex items-center justify-center"
             onClick={handleReset}
             title="Reset to a new slab"
           >
-            <FiRefreshCw size="1rem" />
+            <FiRefreshCw size="1rem" className="md:w-6 md:h-6" />
           </button>
         </div>
       </div>
       
       {/* Control Buttons */}
       {!hideControls && (
-      <div className="mt-2">
+      <div className="mt-2 md:mt-4">
         <div className="flex justify-center items-center">
           {/* Create, Guess buttons */}
-          <div className="flex gap-2">
+          <div className="flex gap-2 md:gap-3">
             <button
-              className={`px-3 py-2 rounded text-sm h-12 flex items-center justify-center ${
+              className={`px-3 py-2 md:px-6 rounded md:rounded-xl text-sm h-12 md:h-16 flex items-center justify-center ${
                 isInGuessSession 
                   ? 'bg-gray-400 text-white' 
                   : 'bg-blue-500 text-white hover:bg-blue-600'
@@ -963,11 +963,11 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
               }}
               title={isInGuessSession ? "Complete your guess first" : "Create puzzle from current slab"}
             >
-              <span className="text-sm font-medium">Evaluate Slab</span>
+              <span className="text-sm md:text-lg font-medium md:font-semibold">Evaluate Slab</span>
             </button>
             {onGuess && guessCount > 0 && (
               <button
-                className={`px-3 py-2 rounded text-sm flex flex-col items-center justify-center h-12 transition-all duration-300 ${
+                className={`px-3 py-2 md:px-6 rounded md:rounded-xl text-sm flex flex-col items-center justify-center h-12 md:h-16 transition-all duration-300 ${
                   flashGuessButton 
                     ? 'animate-pulse bg-yellow-400 text-white shadow-lg scale-110' 
                     : hasWon
@@ -983,20 +983,20 @@ const SlabMaker: React.FC<SlabMakerProps> = ({
                     : "Attempt a guess"
                 }
               >
-                <span className="text-sm font-medium">Guess</span>
-                <span className="text-xs">
+                <span className="text-sm md:text-lg font-medium md:font-semibold">Guess</span>
+                <span className="text-xs md:text-sm">
                   {`${guessCount}/${maxGuesses}`}
                 </span>
               </button>
             )}
             {showRuleButton && puzzle?.rule_description && onShowRuleModal && (
               <button
-                className="px-3 py-2 rounded text-sm flex items-center justify-center h-12 bg-gray-500 text-white hover:bg-gray-600 transition-colors"
+                className="px-3 py-2 md:px-6 rounded md:rounded-xl text-sm flex items-center justify-center h-12 md:h-16 bg-gray-500 text-white hover:bg-gray-600 transition-colors"
                 onClick={() => { sound.tap(); onShowRuleModal(); }}
                 title="View puzzle rules"
                 aria-label="View puzzle rules"
               >
-                <span className="text-sm font-medium">Show Rule</span>
+                <span className="text-sm md:text-lg font-medium md:font-semibold">Show Rule</span>
               </button>
             )}
           </div>

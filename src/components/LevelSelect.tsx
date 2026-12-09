@@ -54,12 +54,12 @@ const LevelSelect: React.FC = () => {
 
       <div className="mb-4">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-xl font-bold text-gray-800">All puzzles</h2>
-          <span className="text-sm text-gray-600">
+          <h2 className="text-xl md:text-3xl font-bold text-gray-800">All puzzles</h2>
+          <span className="text-sm md:text-lg text-gray-600">
             {solvedCount} of {OFFICIAL_PUZZLES.length} solved
           </span>
         </div>
-        <div className="mt-2 h-1.5 rounded-full bg-gray-200 overflow-hidden">
+        <div className="mt-2 h-1.5 md:h-2.5 rounded-full bg-gray-200 overflow-hidden">
           <div
             className="h-full bg-green-500 rounded-full transition-all"
             style={{ width: `${(solvedCount / OFFICIAL_PUZZLES.length) * 100}%` }}
@@ -67,23 +67,23 @@ const LevelSelect: React.FC = () => {
         </div>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-6 md:space-y-10">
         {SECTIONS.map(section => {
           const sectionSolved = section.items.filter(({ puzzle }) => (progressById.get(puzzle.id)?.trophies ?? 0) > 0).length;
           return (
             <section key={section.difficulty}>
               <div className="flex items-center justify-between mb-2 px-1">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-gray-800">
+                  <h3 className="text-base md:text-2xl font-bold text-gray-800">
                     {DIFFICULTY_LABELS[section.difficulty] ?? `Level ${section.difficulty}`}
                   </h3>
                   <DifficultyIndicator difficulty={section.difficulty} size="small" />
                 </div>
-                <span className="text-sm text-gray-500 tabular-nums">
+                <span className="text-sm md:text-lg text-gray-500 tabular-nums">
                   {sectionSolved}/{section.items.length}
                 </span>
               </div>
-              <div className="space-y-2 md:space-y-0 md:grid md:grid-cols-2 md:gap-3">
+              <div className="space-y-2 md:space-y-0 md:grid md:grid-cols-2 md:gap-4">
                 {section.items.map(({ puzzle, index }) => {
                   const progress = progressById.get(puzzle.id);
                   const trophies = progress?.trophies ?? 0;
@@ -98,32 +98,32 @@ const LevelSelect: React.FC = () => {
                       key={puzzle.id}
                       ref={isNext ? nextRef : undefined}
                       onClick={() => goToPuzzleNumber(index + 1)}
-                      className={`w-full px-4 py-3 rounded-xl border-2 text-left transition-colors ${
+                      className={`w-full px-4 py-3 md:px-5 md:py-4 rounded-xl md:rounded-2xl border-2 text-left transition-colors ${
                         isNext
                           ? 'border-blue-500 bg-blue-50 hover:bg-blue-100'
                           : 'border-gray-200 bg-white hover:bg-gray-50'
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className={`w-10 text-right text-lg font-bold tabular-nums ${isNext ? 'text-blue-600' : 'text-gray-400'}`}>
+                        <div className={`w-10 md:w-12 text-right text-lg md:text-2xl font-bold tabular-nums ${isNext ? 'text-blue-600' : 'text-gray-400'}`}>
                           {index + 1}
                         </div>
 
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="font-semibold text-gray-900 truncate">{puzzle.name}</span>
+                            <span className="font-semibold md:text-xl text-gray-900 truncate">{puzzle.name}</span>
                             {isNext && (
-                              <span className="text-xs bg-blue-600 text-white px-2 py-0.5 rounded-full font-medium flex-shrink-0">
+                              <span className="text-xs md:text-sm bg-blue-600 text-white px-2 md:px-2.5 py-0.5 rounded-full font-medium flex-shrink-0">
                                 Up next
                               </span>
                             )}
                           </div>
-                          <div className="mt-1 flex items-center gap-3 text-sm text-gray-600 empty:hidden">
+                          <div className="mt-1 flex items-center gap-3 text-sm md:text-base text-gray-600 empty:hidden">
                             {trophies > 0 ? (
                               <span className="flex items-center gap-0.5 text-green-700">
-                                <FiCheck size="0.875rem" />
+                                <FiCheck size="0.875rem" className="text-yellow-500 fill-yellow-300 md:w-5 md:h-5" />
                                 {Array.from({ length: trophies }, (_, i) => (
-                                  <FiAward key={i} className="text-yellow-500 fill-yellow-300" size="0.875rem" />
+                                  <FiAward key={i} size="0.875rem" className="text-yellow-500 fill-yellow-300 md:w-5 md:h-5" />
                                 ))}
                               </span>
                             ) : null}
@@ -143,7 +143,7 @@ const LevelSelect: React.FC = () => {
 
                         <div className="flex items-center gap-1.5 flex-shrink-0">
                           {THUMBNAILS[index].map((slab, i) => (
-                            <div key={i} className="w-8 h-8 md:w-11 md:h-11">
+                            <div key={i} className="w-8 h-8 md:w-14 md:h-14">
                               <Slab
                                 slab={slab}
                                 size="small"

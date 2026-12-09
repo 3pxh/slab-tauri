@@ -52,7 +52,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 text-center animate-in fade-in-0 zoom-in-95 duration-300 relative">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-md md:max-w-xl w-full p-8 md:p-12 text-center animate-in fade-in-0 zoom-in-95 duration-300 relative">
         {/* Close Button */}
         <button
           onClick={onKeepPlaying}
@@ -76,10 +76,10 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                   <div className="absolute -bottom-1 -right-1 w-2 h-2 bg-yellow-400 rounded-full animate-bounce" style={{ animationDelay: '0.5s' }}></div>
                 </div>
               </div>
-              <h1 className="text-3xl font-bold text-gray-800 mb-4">
+              <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-4">
                 You got a victory badge!
               </h1>
-              <p className="text-lg text-gray-600 mb-6">
+              <p className="text-lg md:text-xl text-gray-600 mb-6">
                 You have {remainingGuesses} more guess{remainingGuesses !== 1 ? 'es' : ''}. Each perfect round earns another badge.
               </p>
             </div>
@@ -87,7 +87,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
             <div className="space-y-3">
               <button
                 onClick={onKeepPlaying}
-                className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
+                className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 md:py-4 px-6 md:text-lg rounded-lg md:rounded-xl transition-colors duration-200 flex items-center justify-center gap-2"
               >
                 <FiArrowRight size="1.25rem" />
                 Keep Guessing
@@ -100,12 +100,12 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                   setShowRule(true);
                   onRevealRule();
                 }}
-                className="w-full border-2 border-blue-500 text-blue-600 hover:bg-blue-50 font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
+                className="w-full border-2 border-blue-500 text-blue-600 hover:bg-blue-50 font-semibold py-3 md:py-4 px-6 md:text-lg rounded-lg md:rounded-xl transition-colors duration-200 flex items-center justify-center gap-2"
               >
                 <FiEye size="1.25rem" />
                 Reveal the Rule
               </button>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm md:text-base text-gray-500">
                 Revealing the rule ends the puzzle. No more badges.
               </p>
             </div>
@@ -114,17 +114,17 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
           /* Content when they didn't win and have no remaining guesses */
           <>
             <div className="mb-6">
-              <h1 className="text-3xl font-bold text-gray-800 mb-4">Better luck next time</h1>
-              <p className="text-lg text-gray-600 mb-4">
+              <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-4">Better luck next time</h1>
+              <p className="text-lg md:text-xl text-gray-600 mb-4">
                 You've used all your guesses for {puzzleName}
               </p>
               {totalCorrect !== null && totalCorrect !== undefined && maxPossible > 0 && (
-                <p className="text-lg text-gray-600 mb-4">
+                <p className="text-lg md:text-xl text-gray-600 mb-4">
                   You got {totalCorrect} of {maxPossible} slabs correct
                 </p>
               )}
               {resetInDays !== null && (
-                <p className="text-sm text-gray-500 mb-6">
+                <p className="text-sm md:text-base text-gray-500 mb-6">
                   This puzzle resets in {resetInDays} day{resetInDays !== 1 ? 's' : ''}, so you can try it again from scratch.
                 </p>
               )}
@@ -136,15 +136,15 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                 <button
                   data-sound="reveal"
                   onClick={() => { sound.reveal(); setShowRule(true); }}
-                  className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
+                  className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 md:py-4 px-6 md:text-lg rounded-lg md:rounded-xl transition-colors duration-200 flex items-center justify-center gap-2"
                 >
                   <FiEye size="1.25rem" />
                   Reveal Rule
                 </button>
               ) : (
                 <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
-                  <h3 className="text-lg font-semibold text-blue-800 mb-3">The Rule</h3>
-                  <div className="text-sm text-blue-700 leading-relaxed">
+                  <h3 className="text-lg md:text-xl font-semibold text-blue-800 mb-3">The Rule</h3>
+                  <div className="text-sm md:text-lg text-blue-700 leading-relaxed">
                     {ruleDescription || "No rule description available."}
                   </div>
                 </div>
@@ -153,7 +153,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
               {hasNextPuzzle && (
                 <button
                   onClick={onNextPuzzle}
-                  className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
+                  className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 md:py-4 px-6 md:text-lg rounded-lg md:rounded-xl transition-colors duration-200 flex items-center justify-center gap-2"
                 >
                   <FiArrowRight size="1.25rem" />
                   Next Puzzle
@@ -162,7 +162,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
               
               <button
                 onClick={onGoToArchive}
-                className="w-full bg-purple-500 hover:bg-purple-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
+                className="w-full bg-purple-500 hover:bg-purple-600 text-white font-semibold py-3 md:py-4 px-6 md:text-lg rounded-lg md:rounded-xl transition-colors duration-200 flex items-center justify-center gap-2"
               >
                 <FiArchive size="1.25rem" />
                 View Archive
@@ -183,8 +183,8 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                   <div className="absolute -bottom-1 -right-1 w-2 h-2 bg-yellow-400 rounded-full animate-bounce" style={{ animationDelay: '0.5s' }}></div>
                 </div>
               </div>
-              <h1 className="text-3xl font-bold text-gray-800 mb-2">Congratulations</h1>
-              <p className="text-lg text-gray-600">
+              <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-2">Congratulations</h1>
+              <p className="text-lg md:text-xl text-gray-600">
                 You solved {puzzleName}
                 {slabsCount !== undefined && ` with ${slabsCount} slab${slabsCount !== 1 ? 's' : ''}`}
               </p>
@@ -192,7 +192,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
 
             {/* Solved Puzzles Count */}
             {solvedPuzzlesCount !== undefined && (
-              <div className="text-sm text-gray-600 bg-yellow-50 rounded-lg p-3 mb-6 border border-yellow-200">
+              <div className="text-sm md:text-base text-gray-600 bg-yellow-50 rounded-lg p-3 mb-6 border border-yellow-200">
                 <span className="font-semibold">You've solved {solvedPuzzlesCount} puzzle{solvedPuzzlesCount !== 1 ? 's' : ''}!</span>
               </div>
             )}
@@ -203,15 +203,15 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
                 <button
                   data-sound="reveal"
                   onClick={() => { sound.reveal(); setShowRule(true); }}
-                  className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
+                  className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 md:py-4 px-6 md:text-lg rounded-lg md:rounded-xl transition-colors duration-200 flex items-center justify-center gap-2"
                 >
                   <FiEye size="1.25rem" />
                   Reveal Rule
                 </button>
               ) : (
                 <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
-                  <h3 className="text-lg font-semibold text-blue-800 mb-3">The Rule</h3>
-                  <div className="text-sm text-blue-700 leading-relaxed">
+                  <h3 className="text-lg md:text-xl font-semibold text-blue-800 mb-3">The Rule</h3>
+                  <div className="text-sm md:text-lg text-blue-700 leading-relaxed">
                     {ruleDescription || "No rule description available."}
                   </div>
                 </div>
@@ -220,7 +220,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
               {hasNextPuzzle && (
                 <button
                   onClick={onNextPuzzle}
-                  className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
+                  className="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 md:py-4 px-6 md:text-lg rounded-lg md:rounded-xl transition-colors duration-200 flex items-center justify-center gap-2"
                 >
                   <FiArrowRight size="1.25rem" />
                   Next Puzzle
@@ -229,7 +229,7 @@ const VictoryOverlay: React.FC<VictoryOverlayProps> = ({
               
               <button
                 onClick={onGoToArchive}
-                className="w-full bg-purple-500 hover:bg-purple-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
+                className="w-full bg-purple-500 hover:bg-purple-600 text-white font-semibold py-3 md:py-4 px-6 md:text-lg rounded-lg md:rounded-xl transition-colors duration-200 flex items-center justify-center gap-2"
               >
                 <FiArchive size="1.25rem" />
                 View Archive

@@ -20,7 +20,19 @@ const ROOT = join(import.meta.dirname, '..');
 const OUT = join(ROOT, 'screenshots');
 const BASE = 'http://localhost:1420';
 const CHROME = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const PUZZLE_COUNT = JSON.parse(readFileSync(join(ROOT, 'src/data/officialPuzzles.json'), 'utf8')).length;
+const OFFICIAL: { name: string; publish_date: string; difficulty?: number }[] =
+  JSON.parse(readFileSync(join(ROOT, 'src/data/officialPuzzles.json'), 'utf8'));
+// Puzzle numbers in play order (same order as src/lib/puzzles.ts), looked up by
+// name so the scenes stay the same when puzzles are added.
+const PLAY_ORDER = OFFICIAL.slice()
+  .sort((a, b) => a.publish_date.localeCompare(b.publish_date))
+  .sort((a, b) => (a.difficulty ?? 1) - (b.difficulty ?? 1))
+  .map(p => p.name);
+const numberOf = (name: string) => {
+  const i = PLAY_ORDER.indexOf(name);
+  if (i < 0) throw new Error(`No official puzzle named ${name}`);
+  return i + 1;
+};
 
 // App Store display types and the CSS viewport x scale that produces them.
 export const DEVICES = {
@@ -34,15 +46,15 @@ const REVIEW_DEVICES = {
   'review-ipad-11': { width: 820, height: 1180, scale: 1, mobile: true },
 };
 
-// How many puzzles (in play order) to mark solved before capturing.
-const SOLVED = 9;
 // The puzzle shown mid-game, the extra slabs (other puzzles' examples) already
 // tried on it, and which of its slabs to open on the board.
-const PLAYING = 10;
-const PLAYING_BORROW = [3, 7, 20, 26];
+const PLAYING = numberOf('Flow');
+const PLAYING_BORROW = ['Pajitnov', 'MAGNETS', 'Eminence', 'Royal Guard'].map(numberOf);
 const PLAYING_SHOW = 1;
 // The puzzle shown partway through a guess round.
-const GUESSING = 11;
+const GUESSING = numberOf('Snap!');
+// Every puzzle before the one being played is marked solved, so it's "up next".
+const SOLVED = PLAYING - 1;
 
 // Fill a React-controlled field so React sees the change.
 const FILL = `const fill = (sel, v) => { const el = document.querySelector(sel); if (!el) return;
@@ -68,7 +80,7 @@ const SCENES: Scene[] = [
   },
   {
     name: 'all-puzzles', path: '/archive',
-    title: `${PUZZLE_COUNT} handmade puzzles`,
+    title: '100+ hand\u2011crafted puzzles',
     subtitle: 'From only somewhat difficult warm-ups to expert head-scratchers.',
     bg: '#F97316',
   },
