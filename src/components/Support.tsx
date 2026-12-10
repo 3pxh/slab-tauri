@@ -23,8 +23,8 @@ const Support: React.FC = () => {
           <h3 className="text-xl font-semibold mt-6 mb-2">How to contact us</h3>
           <p className="mt-2">
             If you need help, find a bug, or have feedback about Slab 17, please email us at{' '}
-            <a href="mailto:hi@slab.com" className="text-blue-600 underline">
-              hi@slab.com
+            <a href="mailto:hi@slab17.com" className="text-blue-600 underline">
+              hi@slab17.com
             </a>
             . We typically respond within <strong>24–48 hours</strong>.
           </p>
@@ -41,8 +41,8 @@ const Support: React.FC = () => {
 
           <h4 className="text-lg font-semibold mt-4 mb-1">How do I play Slab 17?</h4>
           <p className="mt-1">
-            Each puzzle has a hidden rule that determines which slabs are correct. Make slabs to get information
-            , make guesses, submit when you&apos;re ready, and use the feedback to refine your understanding of the
+            Each puzzle has a hidden rule that determines which slabs are correct. Make slabs to get information,
+            make guesses, submit when you&apos;re ready, and use the feedback to refine your understanding of the
             rule. You can also open the tutorial from the main menu for a step‑by‑step guide.
           </p>
 
@@ -76,9 +76,8 @@ const Support: React.FC = () => {
           {/* Privacy and data */}
           <h3 className="text-xl font-semibold mt-6 mb-2">Privacy and data</h3>
           <p className="mt-1">
-            We take your privacy seriously. Slab 17 only collects the minimum data needed to provide the game,
-            improve the experience, and keep your progress in sync. For full details, please see our privacy
-            policy.
+            Slab 17 has no accounts, no analytics, and collects no data: your progress stays on your device.
+            For full details, please see our privacy policy.
           </p>
           <p className="mt-1">
             You can view our privacy policy at:{' '}
