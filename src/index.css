@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The app is light-only; keep the WebView from applying system dark mode. */
+:root {
+  color-scheme: light only;
+}
+
 /* Prevent pull-to-refresh on mobile */
 html, body {
   overflow: hidden;
