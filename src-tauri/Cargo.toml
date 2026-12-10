@@ -25,3 +25,8 @@ serde_json = "1"
 tauri-plugin-deep-link = "2"
 tauri-plugin-tip-jar = { path = "plugins/tauri-plugin-tip-jar" }
 
+
+# swift-rs with `--build-system native` so Swift packages still cross-compile
+# for iOS under Xcode 27 / Swift 6.4 (see patches/swift-rs/src-rs/build.rs).
+[patch.crates-io]
+swift-rs = { path = "patches/swift-rs" }
