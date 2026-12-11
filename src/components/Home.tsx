@@ -10,7 +10,6 @@ import { useNavigation } from '../utils/navigation';
 import { DebugLogDisplay } from './DebugLog';
 import WelcomeScreen from './WelcomeScreen';
 import { LEVEL_REVIEW } from '../lib/reviewFlag';
-import AppStore from './AppStore';
 import SupportSheet from './SupportSheet';
 import { TipProduct, loadTipProducts } from '../lib/tipJar';
 
@@ -98,7 +97,6 @@ const Home: React.FC<HomeProps> = () => {
 
   const allSolved = solvedCount === OFFICIAL_PUZZLES.length;
   const nextNumber = nextPuzzle ? getOfficialPuzzleNumber(nextPuzzle.id) : null;
-  const isWeb = typeof window !== 'undefined' && !('__TAURI_INTERNALS__' in window);
 
   const tiles = [
     { label: 'All puzzles', sub: `${OFFICIAL_PUZZLES.length} to solve`, icon: <FiGrid size="1.625rem" />, color: 'bg-purple-500 hover:bg-purple-600', onClick: () => { analytics.archiveViewed(); goToArchive(); } },
@@ -201,19 +199,6 @@ const Home: React.FC<HomeProps> = () => {
         )}
       </div>
       {showSupport && <SupportSheet products={tipProducts} onClose={() => setShowSupport(false)} />}
-
-      {isWeb && (
-        <div className="mt-6 flex justify-center">
-          <a
-            href="https://apps.apple.com/us/app/slab-17/id6753980449"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-block"
-          >
-            <AppStore />
-          </a>
-        </div>
-      )}
 
       <div className="mt-6 md:mt-10 text-center text-sm md:text-base text-gray-500 space-y-2">
         <div>
